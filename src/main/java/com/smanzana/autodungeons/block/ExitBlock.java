@@ -3,6 +3,9 @@ package com.smanzana.autodungeons.block;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
+
+import com.smanzana.autodungeons.api.block.IExitMarker;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;

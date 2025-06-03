@@ -8,7 +8,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.smanzana.autodungeons.event.GetPlayerSelectionEvent;
+import com.smanzana.autodungeons.api.event.GetPlayerSelectionEvent;
 import com.smanzana.autodungeons.world.blueprints.Blueprint;
 import com.smanzana.autodungeons.world.blueprints.Blueprint.LoadContext;
 
@@ -40,8 +40,8 @@ public class CommandReadRoom {
 	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final Direction facing) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
-		if (!player.isCreative()) {
-			context.getSource().sendSuccess(new TextComponent("This command must be run as a creative player"), true);
+		if (!player.isCreative() && !player.isSpectator()) {
+			context.getSource().sendFailure(new TextComponent("This command must be run as a creative player"));
 			return 1;
 		}
 		
@@ -50,8 +50,9 @@ public class CommandReadRoom {
 		MinecraftForge.EVENT_BUS.post(event);
 		
 		if (event.getSelection() == null) {
-			context.getSource().sendSuccess(new TextComponent("No selected position was obtained by any providing mods"), true);
-			return 1;
+			context.getSource().sendFailure(new TextComponent("No selected position was obtained by any providing mods"));
+			//return 1;
+			event.setSelection(player.blockPosition());
 		}
 		
 		File file = new File("./DungeonData/room_blueprint_captures/" + name + ".dat");
@@ -71,12 +72,13 @@ public class CommandReadRoom {
 				e.printStackTrace();
 				
 				System.out.println("Failed to read out serialized file " + file.toString());
-				context.getSource().sendSuccess(new TextComponent("Failed to read room"), true);
+				context.getSource().sendFailure(new TextComponent("Failed to read room"));
 			}
 			
 			if (nbt != null) {
 				Blueprint blueprint = Blueprint.FromNBT(new LoadContext(file.getAbsolutePath()), (CompoundTag) nbt.get("blueprint"));
 				if (blueprint != null) {
+					context.getSource().sendSuccess(new TextComponent("Blueprint parsed (%s with offset %s)".formatted(blueprint.getDimensions().toShortString(), blueprint.getEntry().toString())), false);
 					blueprint.spawn(player.level, event.getSelection(), facing, null, null);
 					
 					//TODO test code
@@ -84,7 +86,7 @@ public class CommandReadRoom {
 //						((ClientProxy) AutoDungeons.GetProxy()).getBlueprintRenderer().forceBlueprintPreview(blueprint);
 //					}
 				} else {
-					context.getSource().sendSuccess(new TextComponent("Room failed to load"), true);
+					context.getSource().sendFailure(new TextComponent("Room failed to load"));
 				}
 			}
 		} else {

@@ -15,7 +15,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
-import com.smanzana.autodungeons.item.IBlueprintHolder;
+import com.smanzana.autodungeons.api.item.IBlueprintHolder;
 import com.smanzana.autodungeons.world.blueprints.BlueprintBlock;
 import com.smanzana.autodungeons.world.blueprints.IBlueprint;
 

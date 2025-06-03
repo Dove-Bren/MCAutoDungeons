@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import com.smanzana.autodungeons.AutoDungeons;
+import com.smanzana.autodungeons.api.world.IWorldKey;
+import com.smanzana.autodungeons.api.world.IWorldKeyRegistry;
 import com.smanzana.autodungeons.network.NetworkHandler;
 import com.smanzana.autodungeons.network.message.WorldKeySyncMessage;
 
@@ -25,14 +27,14 @@ import net.minecraft.world.level.saveddata.SavedData;
  * @author Skyler
  *
  */
-public class WorldKeyRegistry extends SavedData {
+public class WorldKeyRegistry extends SavedData implements IWorldKeyRegistry {
 	
 	public static final String DATA_NAME = AutoDungeons.MODID + "_world_keys";
 	private static final String NBT_LIST = "key_map";
 	private static final String NBT_KEY = "key";
 	private static final String NBT_COUNT = "count";
 	
-	private final Map<WorldKey, Integer> keys;
+	private final Map<IWorldKey, Integer> keys;
 	
 	public WorldKeyRegistry() {
 		super();
@@ -65,13 +67,13 @@ public class WorldKeyRegistry extends SavedData {
 	@Override
 	public CompoundTag save(CompoundTag compound) {
 		ListTag list = new ListTag();
-		for (Entry<WorldKey, Integer> entry : keys.entrySet()) {
+		for (Entry<IWorldKey, Integer> entry : keys.entrySet()) {
 			if (entry.getValue() == null || entry.getValue() <= 0) {
 				continue;
 			}
 			
 			CompoundTag tag = new CompoundTag();
-			tag.put(NBT_KEY, entry.getKey().asNBT());
+			tag.put(NBT_KEY, ((WorldKey) entry.getKey()).asNBT()); // ugly but I'd rather do this than require IWorldKey to have a toNBT but no fromNBT
 			tag.putInt(NBT_COUNT, entry.getValue());
 			list.add(tag);
 		}
@@ -84,27 +86,32 @@ public class WorldKeyRegistry extends SavedData {
 	protected void broadcast() {
 		NetworkHandler.sendToAll(new WorldKeySyncMessage(this));
 	}
-	
-	public WorldKey addKey(WorldKey key) {
+
+	@Override
+	public IWorldKey addKey(IWorldKey key) {
 		keys.merge(key, 1, Integer::sum);
 		this.setDirty();
 		broadcast();
 		return key;
 	}
-	
-	public WorldKey addKey() {
+
+	@Override
+	public IWorldKey addKey() {
 		return addKey(new WorldKey());
 	}
-	
-	public int getKeyCount(WorldKey key) {
+
+	@Override
+	public int getKeyCount(IWorldKey key) {
 		return keys.getOrDefault(key, 0);
 	}
-	
-	public boolean hasKey(WorldKey key) {
+
+	@Override
+	public boolean hasKey(IWorldKey key) {
 		return getKeyCount(key) > 0;
 	}
-	
-	public boolean consumeKey(WorldKey key) {
+
+	@Override
+	public boolean consumeKey(IWorldKey key) {
 		final int count = getKeyCount(key);
 		if (count > 0) {
 			if (count == 1) {
@@ -118,7 +125,8 @@ public class WorldKeyRegistry extends SavedData {
 		}
 		return false;
 	}
-	
+
+	@Override
 	public void clearKeys() {
 		keys.clear();
 		setDirty();

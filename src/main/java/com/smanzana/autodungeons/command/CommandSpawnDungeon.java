@@ -11,14 +11,14 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
-import com.smanzana.autodungeons.world.dungeon.DungeonRegistry;
 import com.smanzana.autodungeons.world.dungeon.Dungeon;
+import com.smanzana.autodungeons.world.dungeon.DungeonRegistry;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 
 public class CommandSpawnDungeon {
 

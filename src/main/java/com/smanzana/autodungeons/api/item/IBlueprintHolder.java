@@ -1,4 +1,4 @@
-package com.smanzana.autodungeons.item;
+package com.smanzana.autodungeons.api.item;
 
 import javax.annotation.Nonnull;
 

@@ -11,11 +11,11 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.AutoDungeons;
-import com.smanzana.autodungeons.block.IEntryMarker;
-import com.smanzana.autodungeons.block.IExitMarker;
-import com.smanzana.autodungeons.block.ILargeDoorMarker;
-import com.smanzana.autodungeons.block.ILargeKeyMarker;
-import com.smanzana.autodungeons.tile.IUniqueBlueprintTileEntity;
+import com.smanzana.autodungeons.api.block.IEntryMarker;
+import com.smanzana.autodungeons.api.block.IExitMarker;
+import com.smanzana.autodungeons.api.block.ILargeDoorMarker;
+import com.smanzana.autodungeons.api.block.ILargeKeyMarker;
+import com.smanzana.autodungeons.api.block.entity.IUniqueBlueprintTileEntity;
 import com.smanzana.autodungeons.world.blueprints.Blueprint;
 import com.smanzana.autodungeons.world.blueprints.BlueprintBlock;
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;

@@ -4,11 +4,12 @@ import java.util.UUID;
 
 import javax.annotation.Nonnull;
 
+import com.smanzana.autodungeons.api.world.IWorldKey;
 import com.smanzana.autodungeons.util.NetUtils;
 
 import net.minecraft.nbt.CompoundTag;
 
-public class WorldKey {
+public class WorldKey implements IWorldKey {
 	
 	private static final String NBT_ID = "key_id";
 	;//private static final String NBT_COLOR = "color";
@@ -25,22 +26,16 @@ public class WorldKey {
 		this(UUID.randomUUID());
 	}
 	
-	/**
-	 * Takes another UUID and creates a new, unique key based on this key and the
-	 * other ID passed in.
-	 * This is intended to be deterministic such that two WorldKeys with the same underlying
-	 * ID can be mutated with the same second id and produce equal new keys.
-	 * @param id
-	 * @return
-	 */
+	@Override
+	public UUID condenseToUUID() {
+		return this.id;
+	}
+	
+	@Override
 	public WorldKey mutateWithID(UUID id) {
 		return new WorldKey(NetUtils.CombineUUIDs(this.id, id));
 	}
-	
-	public WorldKey mutateWithKey(WorldKey other) {
-		return mutateWithID(other.id);
-	}
-	
+
 	public CompoundTag asNBT() {
 		CompoundTag nbt = new CompoundTag();
 		nbt.putUUID(NBT_ID, id);

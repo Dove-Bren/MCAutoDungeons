@@ -1,4 +1,4 @@
-package com.smanzana.autodungeons.event;
+package com.smanzana.autodungeons.api.event;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;

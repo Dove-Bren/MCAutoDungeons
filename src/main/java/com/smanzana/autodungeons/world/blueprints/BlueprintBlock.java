@@ -5,10 +5,10 @@ import java.util.Map;
 
 import javax.annotation.Nullable;
 
-import com.smanzana.autodungeons.block.IDirectionalBlock;
-import com.smanzana.autodungeons.block.IEntryMarker;
-import com.smanzana.autodungeons.block.IExitMarker;
-import com.smanzana.autodungeons.block.IHorizontalBlock;
+import com.smanzana.autodungeons.api.block.IDirectionalBlock;
+import com.smanzana.autodungeons.api.block.IEntryMarker;
+import com.smanzana.autodungeons.api.block.IExitMarker;
+import com.smanzana.autodungeons.api.block.IHorizontalBlock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;

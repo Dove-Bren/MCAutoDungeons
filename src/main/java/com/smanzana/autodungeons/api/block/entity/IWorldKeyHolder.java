@@ -1,4 +1,4 @@
-package com.smanzana.autodungeons.tile;
+package com.smanzana.autodungeons.api.block.entity;
 
 import com.smanzana.autodungeons.world.WorldKey;
 

@@ -1,4 +1,4 @@
-package com.smanzana.autodungeons.block;
+package com.smanzana.autodungeons.api.block;
 
 import javax.annotation.Nullable;
 

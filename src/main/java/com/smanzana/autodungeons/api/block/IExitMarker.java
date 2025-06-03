@@ -1,4 +1,4 @@
-package com.smanzana.autodungeons.block;
+package com.smanzana.autodungeons.api.block;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;

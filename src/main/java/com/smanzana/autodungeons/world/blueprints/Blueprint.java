@@ -6,7 +6,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.AutoDungeons;
-import com.smanzana.autodungeons.tile.IOrientedTileEntity;
+import com.smanzana.autodungeons.api.block.entity.IOrientedTileEntity;
 import com.smanzana.autodungeons.util.WorldUtil;
 
 import net.minecraft.core.BlockPos;

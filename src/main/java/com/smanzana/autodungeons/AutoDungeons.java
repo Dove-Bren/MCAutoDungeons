@@ -3,13 +3,15 @@ package com.smanzana.autodungeons;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.smanzana.autodungeons.api.AutoDungeonAPI;
+import com.smanzana.autodungeons.api.world.IWorldKeyRegistry;
 import com.smanzana.autodungeons.listener.DungeonTracker;
 import com.smanzana.autodungeons.proxy.ClientProxy;
 import com.smanzana.autodungeons.proxy.CommonProxy;
 import com.smanzana.autodungeons.world.WorldKeyRegistry;
 
-import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 
 // The value here should match an entry in the META-INF/mods.toml file
 @Mod(AutoDungeons.MODID)
-public class AutoDungeons
+public class AutoDungeons implements AutoDungeonAPI
 {
 
 	public static final String MODID = "autodungeons";
@@ -36,6 +38,7 @@ public class AutoDungeons
 
 	public AutoDungeons() {
 		instance = this;
+		AutoDungeonAPI.SupplyInstance(this);
 		
 		proxy = DistExecutor.safeRunForDist(() -> ClientProxy::new, () -> CommonProxy::new);
 		dungeonTracker = DistExecutor.safeRunForDist(() -> DungeonTracker.Client::new, () -> DungeonTracker::new);;
@@ -76,6 +79,16 @@ public class AutoDungeons
 			// Do the correct initialization for persisted data
 			initWorldKeys(world);
 		}
+	}
+
+	@Override
+	public IWorldKeyRegistry getWorldKeys() {
+		return GetWorldKeys();
+	}
+
+	@Override
+	public DungeonTracker getDungeonTracker() {
+		return GetDungeonTracker();
 	}
 	
 }
