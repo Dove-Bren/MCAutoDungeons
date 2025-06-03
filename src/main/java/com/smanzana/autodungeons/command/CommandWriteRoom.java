@@ -63,7 +63,9 @@ public class CommandWriteRoom {
 		
 		if (!event.hasRegion()) {
 			context.getSource().sendSuccess(new TextComponent("No selected region was obtained by any providing mods"), true);
-			return 1;
+			//return 1;
+			event.setPos1(player.blockPosition().south().west(2));
+			event.setPos2(player.blockPosition().south(5).east(2).above(5));
 		}
 		
 		final BlockPos pos1 = event.getPos1();
@@ -86,6 +88,12 @@ public class CommandWriteRoom {
 			
 			return true;
 		});
+		
+		if (foundEntry[0] == null) {
+			context.getSource().sendSuccess(new TextComponent("No entry found, so offsetting to center"), false);
+		} else {
+			context.getSource().sendSuccess(new TextComponent("Using entry %s".formatted(foundEntry[0])), false);
+		}
 		
 		Blueprint blueprint = Blueprint.Capture(player.level,
 				minPos, maxPos,

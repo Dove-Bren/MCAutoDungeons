@@ -129,8 +129,8 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
 		random.setLargeFeatureSeed(context.seed(), context.chunkPos().x, context.chunkPos().z);
 		
-		// Pick random Y between 30 and 60 to start
-		final int y = random.nextInt(30) + 30;
+		// Pick random Y between 45 and 75 from bottom of world
+		final int y = random.nextInt(30) + 45 + context.chunkGenerator().getMinY();
 		// Center in chunk to try and avoid some 'CanSpawnHere' chunk spillage
 		final int x = (context.chunkPos().x * 16) + 8;
 		final int z = (context.chunkPos().z * 16) + 8;
