@@ -139,7 +139,7 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		
 		return Optional.of((builder, innerContext) -> {
 			final BlueprintLocation start = new BlueprintLocation(new BlockPos(x, y, z), Direction.Plane.HORIZONTAL.getRandomDirection(random));
-			List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor()), start, instance);
+			List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor()), context.heightAccessor(), start, instance);
 			
 			for (DungeonRoomInstance inst : instances) {
 				//pieces.add(new DungeonPiece(instance));

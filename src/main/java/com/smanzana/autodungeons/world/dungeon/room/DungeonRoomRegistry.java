@@ -170,5 +170,26 @@ public class DungeonRoomRegistry {
 		
 		return ret;
 	}
+	
+	public boolean hasTag(DungeonRoomRecord room, String tag) {
+		return hasTag(room.room, tag);
+	}
+	
+	public boolean hasTag(IDungeonRoom room, String tag) {
+		return hasTag(room.getRoomID(), tag);
+	}
+	
+	public boolean hasTag(ResourceLocation roomID, String tag) {
+		// this uses the fact that DungeonRoomRecords are basically key'ed off the room's roomID instead of its name.
+		DungeonRoomList list = tagMap.get(tag);
+		if (list != null) {
+			for (DungeonRoomRecord rec : list.recordList) {
+				if (rec.room.getRoomID().equals(roomID)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 }

@@ -67,7 +67,7 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	
 	private final ResourceLocation id;
 	private final IBlueprint blueprint;
-	private final Set<BlueprintLocation> doors;
+	private final Set<DungeonRoomExit> doors;
 	private final List<BlueprintLocation> largeKeySpots;
 	private @Nullable BlueprintLocation largeKeyDoor;
 	private final List<BlueprintLocation> chestsRelative;
@@ -117,7 +117,10 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 		if (IsChest(block.getState())) {
 			chestsRelative.add(new BlueprintLocation(offset, block.getFacing()));
 		} else if (IsDoorIndicator(block.getState())) {
-			doors.add(new BlueprintLocation(offset, block.getFacing().getOpposite()));
+			doors.add(new DungeonRoomExit(
+					new BlueprintLocation(offset, block.getFacing().getOpposite()),
+					((IExitMarker) block.getState().getBlock()).getExitData(block.getState(), block.getTileEntityData())
+			));
 			if (!debugConnections) {
 				block = BlueprintBlock.Air; // Make block an air one
 			}
@@ -182,8 +185,8 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	}
 
 	@Override
-	public List<BlueprintLocation> getExits(BlueprintLocation start) {
-		Collection<BlueprintLocation> exits = doors;
+	public List<DungeonRoomExit> getExits(BlueprintLocation start) {
+		Collection<DungeonRoomExit> exits = doors;
 		
 		// Dungeon notion of direction is backwards to blueprints:
 		// Dungeon wants facing to be you looking back through the door
@@ -193,11 +196,11 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 		//final Direction modDir = IBlueprint.GetModDir(blueprint.getEntry().getFacing(), start.getFacing());
 		// Door offset and final rotation is what's in exits rotated modDir times
 		
-		List<BlueprintLocation> ret;
+		List<DungeonRoomExit> ret;
 		if (exits != null) {
 			ret = new ArrayList<>(exits.size());
-			for (BlueprintLocation door : exits) {
-				ret.add(BlueprintToRoom(door, getBlueprint().getEntry(), start));
+			for (DungeonRoomExit exit: exits) {
+				ret.add(new DungeonRoomExit(BlueprintToRoom(exit.location(), getBlueprint().getEntry(), start), exit.data()));
 			}
 		} else {
 			ret = new LinkedList<>();

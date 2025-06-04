@@ -1,0 +1,121 @@
+package com.smanzana.autodungeons.client.gui;
+
+import javax.annotation.Nullable;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.smanzana.autodungeons.block.entity.ExitBlockEntity;
+import com.smanzana.autodungeons.network.NetworkHandler;
+import com.smanzana.autodungeons.network.message.ExitBlockEditMessage;
+import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.chat.NarratorChatListener;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
+
+public class ExitBlockEditScreen extends Screen {
+	
+	private static final Component TAG_LABEL = new TextComponent("Exit Tag");
+	private static final Component PRIORITY_LABEL = new TextComponent("Priority");
+
+	protected final ExitBlockEntity entity;
+	private EditBox tagEdit;
+	private EditBox priorityEdit;
+	private Button doneButton;
+	
+	public ExitBlockEditScreen(ExitBlockEntity entity) {
+		super(NarratorChatListener.NO_TITLE);
+		this.entity = entity;
+	}
+	
+	protected void submitEdits() {
+		String tag = this.tagEdit.getValue();
+		if (tag.isBlank()) {
+			tag = null;
+		}
+		int priority = 0;
+		@Nullable Integer priorityParsed = ParseIntStr(priorityEdit.getValue());
+		if (priorityParsed != null) {
+			priority = priorityParsed;
+		}
+		
+		
+		final DungeonExitData data = new DungeonExitData(tag, priority);
+		NetworkHandler.sendToServer(new ExitBlockEditMessage(entity.getBlockPos(), data));
+	}
+	
+	protected void onDone(Button ignored) {
+		this.submitEdits();
+		this.minecraft.setScreen(null);
+	}
+	
+	protected static final @Nullable Integer ParseIntStr(String s) {
+		try {
+			return Integer.valueOf(s);
+		} catch (NumberFormatException e) {
+			;
+		}
+		return null;
+	}
+	
+	@Override
+	public void tick() {
+		super.tick();
+		
+		tagEdit.tick();
+		priorityEdit.tick();
+	}
+	
+	@Override
+	protected void init() {
+		super.init();
+		this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
+		
+		final DungeonExitData initialData = entity.getExitData();
+		this.tagEdit = new EditBox(this.font, this.width / 2 - 152, 55, 300, 20, new TextComponent("def"));
+		this.tagEdit.setMaxLength(128);
+		this.tagEdit.setValue(initialData.tagFilter());
+		this.addWidget(this.tagEdit);
+		
+
+		this.priorityEdit = new EditBox(this.font, this.width / 2 - 152, 90, 300, 20, new TextComponent("def212"));
+		this.priorityEdit.setMaxLength(128);
+		this.priorityEdit.setValue(initialData.priority() + "");
+		this.priorityEdit.setFilter((s) -> s.isEmpty() || ParseIntStr(s) != null);
+		this.addWidget(this.priorityEdit);
+		
+		this.doneButton = this.addRenderableWidget(new Button((this.width - 150) / 2, 210, 150, 20, CommonComponents.GUI_DONE, this::onDone));
+
+		this.setInitialFocus(this.tagEdit);
+	}
+	
+	@Override
+	public void removed() {
+		this.minecraft.keyboardHandler.setSendRepeatsToGui(false);
+	}
+	
+	@Override
+	public void resize(Minecraft p_98960_, int p_98961_, int p_98962_) {
+		String oldTag = this.tagEdit.getValue();
+		String oldPriority = this.priorityEdit.getValue();
+		this.init(p_98960_, p_98961_, p_98962_);
+		this.tagEdit.setValue(oldTag);
+		this.priorityEdit.setValue(oldPriority);
+	}
+	
+	@Override
+	public void render(PoseStack matrixStackIn, int mouseX, int mousey, float partialTicks) {
+		this.renderBackground(matrixStackIn);
+		drawString(matrixStackIn, this.font, TAG_LABEL, this.width / 2 - 153, 45, 10526880);
+		this.tagEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
+		drawString(matrixStackIn, this.font, PRIORITY_LABEL, this.width / 2 - 153, 80, 10526880);
+		this.priorityEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
+		
+		super.render(matrixStackIn, mouseX, mousey, partialTicks);
+	}
+	
+}

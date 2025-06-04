@@ -33,7 +33,7 @@ public interface IDungeonRoom {
 	 * placed at the given position and facing
 	 * @return
 	 */
-	public List<BlueprintLocation> getExits(BlueprintLocation start);
+	public List<DungeonRoomExit> getExits(BlueprintLocation start);
 	
 	/**
 	 * Return the bounds of this dungeon room if it were spawned at the

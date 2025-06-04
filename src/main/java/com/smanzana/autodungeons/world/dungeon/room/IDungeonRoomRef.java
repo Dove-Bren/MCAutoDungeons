@@ -64,7 +64,7 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 	}
 	
 	@Override
-	public default List<BlueprintLocation> getExits(BlueprintLocation start) {
+	public default List<DungeonRoomExit> getExits(BlueprintLocation start) {
 		return get().getExits(start);
 	}
 	

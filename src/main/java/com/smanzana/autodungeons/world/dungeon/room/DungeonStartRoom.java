@@ -41,7 +41,7 @@ public class DungeonStartRoom {
 		return lobby.canSpawnAt(world, start);
 	}
 
-	public List<BlueprintLocation> getExits(BlueprintLocation start) {
+	public List<DungeonRoomExit> getExits(BlueprintLocation start) {
 		return lobby.getExits(start);
 	}
 

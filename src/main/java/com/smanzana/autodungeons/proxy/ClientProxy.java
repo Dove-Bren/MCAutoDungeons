@@ -2,6 +2,8 @@ package com.smanzana.autodungeons.proxy;
 
 import javax.annotation.Nullable;
 
+import com.smanzana.autodungeons.block.entity.ExitBlockEntity;
+import com.smanzana.autodungeons.client.gui.ExitBlockEditScreen;
 import com.smanzana.autodungeons.client.overlay.OverlayRenderer;
 import com.smanzana.autodungeons.client.render.BlueprintRenderer;
 
@@ -50,5 +52,13 @@ public class ClientProxy extends CommonProxy {
 	
 	public BlueprintRenderer getBlueprintRenderer() {
 		return this.blueprintRenderer;
+	}
+	
+	@Override
+	public void openExitEditScreen(ExitBlockEntity exitEntity) {
+		if (exitEntity.hasLevel() && exitEntity.getLevel().isClientSide()) {
+			final Minecraft mc = Minecraft.getInstance();
+			mc.setScreen(new ExitBlockEditScreen(exitEntity));
+		}
 	}
 }
