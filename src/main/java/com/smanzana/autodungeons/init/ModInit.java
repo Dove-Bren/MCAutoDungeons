@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.command.CommandReadRoom;
 import com.smanzana.autodungeons.command.CommandSpawnDungeon;
+import com.smanzana.autodungeons.command.CommandWriteDungeon;
 import com.smanzana.autodungeons.command.CommandWriteRoom;
 import com.smanzana.autodungeons.network.NetworkHandler;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomLoader.BlueprintReloadListener;
@@ -50,6 +51,7 @@ public class ModInit {
 		CommandSpawnDungeon.register(dispatcher);
 		CommandWriteRoom.register(dispatcher);
 		CommandReadRoom.register(dispatcher);
+		CommandWriteDungeon.register(dispatcher);
 	}
 	
 	public static final void registerDataLoaders(AddReloadListenerEvent event) {

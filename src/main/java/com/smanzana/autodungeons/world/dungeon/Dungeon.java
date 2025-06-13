@@ -450,6 +450,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		public final List<IDungeonRoomRef<?>> contRooms;
 		public final List<IDungeonRoomRef<?>> keyRooms;
 		public final List<IDungeonRoomRef<?>> doorRooms;
+		public final Set<IDungeonRoomRef<?>> seenRooms;
 		
 		public DungeonGenerationContext(Dungeon dungeon, Random rand, DungeonInstance instance, LevelHeightAccessor levelheight) {
 			this.dungeon = dungeon;
@@ -461,6 +462,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 			this.contRooms = new ArrayList<>();
 			this.keyRooms = new ArrayList<>();
 			this.doorRooms = new ArrayList<>();
+			this.seenRooms = new HashSet<>();
 		}
 	}
 	
@@ -577,7 +579,12 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		
 		protected @Nonnull IDungeonRoom pickRandomContRoom(DungeonGenerationContext context, BlueprintLocation entry, int remaining, @Nullable IRoomConstraint constraint) {
 			if (constraint == null) constraint = t -> true;
-			List<IDungeonRoom> eligibleRooms = context.contRooms.stream().filter(r -> !r.getRoomID().equals(parent.myRoom.getRoomTemplate().getRoomID())).filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			List<IDungeonRoom> eligibleRooms = context.contRooms.stream().filter(r -> !context.seenRooms.contains(r)).filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			if (eligibleRooms.isEmpty()) {
+				// Relax uniqueness
+				eligibleRooms = context.contRooms.stream().filter(r -> !r.getRoomID().equals(parent.myRoom.getRoomTemplate().getRoomID())).filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			}
+			
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a cont room that fit. Picking a random one for start " + entry);
 				return context.contRooms.get(rand.nextInt(context.contRooms.size()));
@@ -590,7 +597,11 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 				return getRooms().get(rand.nextInt(getRooms().size()));
 			} else {
 				if (constraint == null) constraint = t -> true;
-				List<IDungeonRoom> eligibleRooms = context.endRooms.stream().filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+				List<IDungeonRoom> eligibleRooms = context.endRooms.stream().filter(r -> !context.seenRooms.contains(r)).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+				if (eligibleRooms.isEmpty()) {
+					// Relax ...
+					eligibleRooms = context.endRooms.stream().filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+				}
 				if (eligibleRooms.isEmpty()) {
 					AutoDungeons.LOGGER.warn("Failed to find an end room that fit. Picking a random one for start " + entry);
 					return context.endRooms.get(rand.nextInt(context.endRooms.size()));
@@ -601,7 +612,11 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		
 		protected @Nonnull IDungeonRoom pickRandomKeyRoom(DungeonGenerationContext context, BlueprintLocation entry, @Nullable IRoomConstraint constraint) {
 			if (constraint == null) constraint = t -> true;
-			List<IDungeonRoom> eligibleRooms = context.keyRooms.stream().filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			List<IDungeonRoom> eligibleRooms = context.keyRooms.stream().filter(r -> !context.seenRooms.contains(r)).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			if (eligibleRooms.isEmpty()) {
+				// relax
+				eligibleRooms = context.keyRooms.stream().filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			}
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a key room that fit. Picking a random one for start " + entry);
 				return context.keyRooms.get(rand.nextInt(context.keyRooms.size()));
@@ -611,7 +626,10 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		
 		protected @Nonnull IDungeonRoom pickRandomDoorRoom(DungeonGenerationContext context, BlueprintLocation entry, int remaining, @Nullable IRoomConstraint constraint) {
 			if (constraint == null) constraint = t -> true;
-			List<IDungeonRoom> eligibleRooms = context.doorRooms.stream().filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			List<IDungeonRoom> eligibleRooms = context.doorRooms.stream().filter(r -> !context.seenRooms.contains(r)).filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			if (eligibleRooms.isEmpty()) {
+				eligibleRooms = context.doorRooms.stream().filter(r -> r.getRoomCost() <= remaining).filter(r -> Dungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
+			}
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a door room that fit. Picking a random one for start " + entry);
 				return context.doorRooms.get(rand.nextInt(context.doorRooms.size()));
@@ -661,6 +679,8 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 				} else {
 					myRoom = new DungeonRoomInstance(entry, pickRandomContRoom(context, entry, remaining, exitData.getRoomConstraint()), false, false, context.instance, MakeNewRoomID(context));
 				}
+				
+				context.seenRooms.add(new DungeonRoomRef(myRoom.getRoomTemplate().getRoomID()));
 				
 				this.generateChildren(context, remaining - (myRoom.getRoomTemplate().getRoomCost()), ending, hasKey);
 			}

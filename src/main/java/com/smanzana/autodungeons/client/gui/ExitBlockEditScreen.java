@@ -3,6 +3,9 @@ package com.smanzana.autodungeons.client.gui;
 import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.block.entity.ExitBlockEntity;
 import com.smanzana.autodungeons.network.NetworkHandler;
 import com.smanzana.autodungeons.network.message.ExitBlockEditMessage;
@@ -13,18 +16,23 @@ import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ExitBlockEditScreen extends Screen {
 	
 	private static final Component TAG_LABEL = new TextComponent("Exit Tag");
 	private static final Component PRIORITY_LABEL = new TextComponent("Priority");
+	private static final Component REPLACEBLOCK_LABEL = new TextComponent("Replace With");
 
 	protected final ExitBlockEntity entity;
 	private EditBox tagEdit;
 	private EditBox priorityEdit;
+	private EditBox finalStateEdit;
 	private Button doneButton;
 	
 	public ExitBlockEditScreen(ExitBlockEntity entity) {
@@ -43,8 +51,17 @@ public class ExitBlockEditScreen extends Screen {
 			priority = priorityParsed;
 		}
 		
+		BlockState replaceState;
+		final BlockStateParser parser = new BlockStateParser(new StringReader(finalStateEdit.getValue()), false);
+		try {
+			parser.parse(true);
+			replaceState = parser.getState();
+		} catch (CommandSyntaxException exception) {
+			AutoDungeons.LOGGER.error("Cannot submit unparseable blockstate for replacement field: " + finalStateEdit.getValue());
+			replaceState = Blocks.AIR.defaultBlockState();
+		}
 		
-		final DungeonExitData data = new DungeonExitData(tag, priority);
+		final DungeonExitData data = new DungeonExitData(tag, priority, replaceState);
 		NetworkHandler.sendToServer(new ExitBlockEditMessage(entity.getBlockPos(), data));
 	}
 	
@@ -68,6 +85,7 @@ public class ExitBlockEditScreen extends Screen {
 		
 		tagEdit.tick();
 		priorityEdit.tick();
+		finalStateEdit.tick();
 	}
 	
 	@Override
@@ -88,6 +106,11 @@ public class ExitBlockEditScreen extends Screen {
 		this.priorityEdit.setFilter((s) -> s.isEmpty() || ParseIntStr(s) != null);
 		this.addWidget(this.priorityEdit);
 		
+		this.finalStateEdit = new EditBox(this.font, this.width / 2 - 152, 125, 300, 20, new TextComponent("def"));
+		this.finalStateEdit.setMaxLength(128);
+		this.finalStateEdit.setValue(BlockStateParser.serialize(initialData.replacementState()));
+		this.addWidget(this.finalStateEdit);
+		
 		this.doneButton = this.addRenderableWidget(new Button((this.width - 150) / 2, 210, 150, 20, CommonComponents.GUI_DONE, this::onDone));
 
 		this.setInitialFocus(this.tagEdit);
@@ -102,9 +125,11 @@ public class ExitBlockEditScreen extends Screen {
 	public void resize(Minecraft p_98960_, int p_98961_, int p_98962_) {
 		String oldTag = this.tagEdit.getValue();
 		String oldPriority = this.priorityEdit.getValue();
+		String oldReplaceState = this.finalStateEdit.getValue();
 		this.init(p_98960_, p_98961_, p_98962_);
 		this.tagEdit.setValue(oldTag);
 		this.priorityEdit.setValue(oldPriority);
+		this.finalStateEdit.setValue(oldReplaceState);
 	}
 	
 	@Override
@@ -114,6 +139,8 @@ public class ExitBlockEditScreen extends Screen {
 		this.tagEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
 		drawString(matrixStackIn, this.font, PRIORITY_LABEL, this.width / 2 - 153, 80, 10526880);
 		this.priorityEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
+		drawString(matrixStackIn, this.font, REPLACEBLOCK_LABEL, this.width / 2 - 153, 115, 10526880);
+		this.finalStateEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
 		
 		super.render(matrixStackIn, mouseX, mousey, partialTicks);
 	}

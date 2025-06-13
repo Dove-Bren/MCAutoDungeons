@@ -12,13 +12,15 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.phys.Vec3;
 
 public class NetUtils {
 
@@ -114,6 +116,24 @@ public class NetUtils {
 				rand.nextLong(),
 				rand.nextLong()
 				);
+	}
+	
+	public static <T extends BlockEntity> CompoundTag ForgeBlockEntityTag(BlockEntityType<T> type, CompoundTag additionalData) {
+		// This hardcodes assumptions about how block entities are serialized to NBT
+		// As of writing, base BlockEntity saving adds the id and pos
+		CompoundTag tag = additionalData.copy();
+		
+		// id, from BlockEntity#saveId
+		ResourceLocation resourcelocation = BlockEntityType.getKey(type);
+		tag.putString("id", resourcelocation.toString()); // 
+		
+		// 'metadata' aka POS from BlockEntity#saveMetadata
+		// Hardcode 0's because all users of this don't actually care and are probably placing templated copies anyways
+		tag.putInt("x", 0);
+		tag.putInt("y", 0);
+		tag.putInt("z", 0);
+		
+		return tag;
 	}
 	
 }

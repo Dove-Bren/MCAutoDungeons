@@ -1,6 +1,7 @@
 package com.smanzana.autodungeons.world.dungeon.room;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -176,6 +177,16 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 				throw new IllegalStateException("Failed to look up room: " + this.roomID);
 			}
 			return val;
+		}
+		
+		@Override
+		public int hashCode() {
+			return Objects.hash(this.roomID);
+		}
+		
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof BaseDungeonRoomRef base && base.roomID.equals(roomID);
 		}
 	}
 	

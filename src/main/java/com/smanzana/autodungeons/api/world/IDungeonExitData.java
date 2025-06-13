@@ -4,9 +4,14 @@ import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.world.dungeon.room.IRoomConstraint;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
 public interface IDungeonExitData {
 	
 	public @Nullable IRoomConstraint getRoomConstraint();
 	
 	public int getPriority();
+	
+	public default BlockState getReplacementState() { return Blocks.AIR.defaultBlockState(); }
 }

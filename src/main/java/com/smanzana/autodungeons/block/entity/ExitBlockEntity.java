@@ -2,6 +2,7 @@ package com.smanzana.autodungeons.block.entity;
 
 import javax.annotation.Nullable;
 
+import com.smanzana.autodungeons.util.NetUtils;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 import com.smanzana.autodungeons.world.dungeon.room.IRoomConstraint;
 
@@ -73,6 +74,13 @@ public class ExitBlockEntity extends BlockEntity {
 	
 	public static DungeonExitData ParseExitData(CompoundTag nbt) {
 		return DungeonExitData.FromNBT(nbt == null ? new CompoundTag() : nbt.getCompound(NBT_EXITDATA_TAG));
+	}
+
+	public static CompoundTag ForgeExitData(DungeonExitData data) {
+		CompoundTag additional = new CompoundTag();
+		additional.put(NBT_EXITDATA_TAG, data.toNBT());
+		
+		return NetUtils.ForgeBlockEntityTag(BuiltinBlockEntities.exitBlock, additional);
 	}
 
 }

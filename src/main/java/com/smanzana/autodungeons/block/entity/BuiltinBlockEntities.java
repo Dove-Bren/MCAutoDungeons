@@ -15,8 +15,10 @@ import net.minecraftforge.registries.ObjectHolder;
 public class BuiltinBlockEntities {
 	
 	private static final String ID_EXIT_BLOCKENT = "exit_block";
+	private static final String ID_ENTRY_BLOCKENT = "entry_block";
 	
 	@ObjectHolder(ID_EXIT_BLOCKENT) public static BlockEntityType<ExitBlockEntity> exitBlock;
+	@ObjectHolder(ID_ENTRY_BLOCKENT) public static BlockEntityType<EntryBlockEntity> entryBlock;
 	
 	private static void register(IForgeRegistry<BlockEntityType<?>> registry, BlockEntityType<?> type, String ID) {
 		registry.register(type.setRegistryName(ID));
@@ -27,6 +29,7 @@ public class BuiltinBlockEntities {
 		final IForgeRegistry<BlockEntityType<?>> registry = event.getRegistry();
 	
 		register(registry, BlockEntityType.Builder.of(ExitBlockEntity::new, BuiltinBlocks.exitBlock).build(null), ID_EXIT_BLOCKENT);
+		register(registry, BlockEntityType.Builder.of(EntryBlockEntity::new, BuiltinBlocks.entryBlock).build(null), ID_ENTRY_BLOCKENT);
 	}
 
 }

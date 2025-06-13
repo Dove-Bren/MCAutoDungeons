@@ -16,6 +16,8 @@ import com.smanzana.autodungeons.api.block.IExitMarker;
 import com.smanzana.autodungeons.api.block.ILargeDoorMarker;
 import com.smanzana.autodungeons.api.block.ILargeKeyMarker;
 import com.smanzana.autodungeons.api.block.entity.IUniqueBlueprintTileEntity;
+import com.smanzana.autodungeons.api.world.IDungeonEntryData;
+import com.smanzana.autodungeons.api.world.IDungeonExitData;
 import com.smanzana.autodungeons.world.blueprints.Blueprint;
 import com.smanzana.autodungeons.world.blueprints.BlueprintBlock;
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
@@ -117,17 +119,20 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 		if (IsChest(block.getState())) {
 			chestsRelative.add(new BlueprintLocation(offset, block.getFacing()));
 		} else if (IsDoorIndicator(block.getState())) {
+			final IDungeonExitData exitData = ((IExitMarker) block.getState().getBlock()).getExitData(block.getState(), block.getTileEntityData());
 			doors.add(new DungeonRoomExit(
 					new BlueprintLocation(offset, block.getFacing().getOpposite()),
-					((IExitMarker) block.getState().getBlock()).getExitData(block.getState(), block.getTileEntityData())
+					exitData
 			));
 			if (!debugConnections) {
-				block = BlueprintBlock.Air; // Make block an air one
+				block = BlueprintBlock.getBlueprintBlock(exitData.getReplacementState(), null);
 			}
 		} else if (IsEntry(block.getState())) {
+			final IDungeonEntryData entryData = ((IEntryMarker) block.getState().getBlock()).getEntryData(block.getState(), block.getTileEntityData());
 			if (!debugConnections && offset.equals(BlockPos.ZERO)) {
 				// Clear out any comparator that's there from capturing still
-				block = BlueprintBlock.Air;
+				//block = BlueprintBlock.Air;
+				BlueprintBlock.getBlueprintBlock(entryData.getReplacementState(), null);
 			}
 		} else if (IsLargeKeySpot(block.getState())) {
 			largeKeySpots.add(new BlueprintLocation(offset, block.getFacing()));

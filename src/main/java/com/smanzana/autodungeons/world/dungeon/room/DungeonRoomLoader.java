@@ -217,6 +217,9 @@ public class DungeonRoomLoader {
 			}
 		} else {
 			File outFile = new File(this.roomSaveFolder, entry.name + "." + ROOM_COMPRESSED_EXT);
+			if (!outFile.getParentFile().isDirectory() && !outFile.getParentFile().mkdirs()) {
+				throw new RuntimeException("Failed to create directories for simple room: " + outFile.getPath());
+			}
 			success = writeRoomAsFileInternal(outFile,
 					entry.blueprint.toNBT(),
 					entry.name, entry.weight, entry.cost, entry.tags);

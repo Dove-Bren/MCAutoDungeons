@@ -6,6 +6,7 @@ import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.api.block.IExitMarker;
 import com.smanzana.autodungeons.api.world.IDungeonExitData;
 import com.smanzana.autodungeons.block.entity.ExitBlockEntity;
+import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,6 +58,10 @@ public class ExitBlock extends DirectionalPlaceholderBlock implements IExitMarke
 	public IDungeonExitData getExitData(BlockState state, @Nullable CompoundTag blockEntData) {
 		// not guaranteed to have tile entity, so parse data manually
 		return ExitBlockEntity.ParseExitData(blockEntData);
+	}
+
+	public CompoundTag forgeExitWrapperData(DungeonExitData data) {
+		return ExitBlockEntity.ForgeExitData(data);
 	}
 
 }
