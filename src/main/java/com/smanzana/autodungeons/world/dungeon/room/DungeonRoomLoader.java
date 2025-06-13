@@ -43,10 +43,13 @@ public class DungeonRoomLoader {
 		
 		return instance;
 	}
-	
+
+	private static final String ROOM_COMPOSITION_EXT = "cmp";
 	private static final String ROOM_ROOT_ID = "root";
-	private static final String ROOM_ROOT_NAME = ROOM_ROOT_ID + ".gat";
+	private static final String ROOM_ROOT_NAME = ROOM_ROOT_ID + "." + ROOM_COMPOSITION_EXT;
+	
 	private static final String ROOM_COMPRESSED_EXT = "gat";
+	
 	
 	private final List<DungeonRoomEntry> loadedRooms;
 	
@@ -194,8 +197,8 @@ public class DungeonRoomLoader {
 		
 		if (entry.blueprint.shouldSplit()) {
 			File baseDir = new File(this.roomSaveFolder, entry.name);
-			if (!baseDir.mkdirs()) {
-				throw new RuntimeException("Failed to create directories for complex room: " + baseDir.getPath());
+			if (baseDir.exists()) {
+				throw new RuntimeException("Complex room folder already exists: " + baseDir.getPath());
 			}
 			
 			INBTGenerator gen = entry.blueprint.toNBTWithBreakdown();
@@ -208,10 +211,20 @@ public class DungeonRoomLoader {
 					// Root room has extra info and needs to be identified
 					fileName = ROOM_ROOT_NAME;
 				} else {
-					fileName = entry.name + "_" + i + "." + ROOM_COMPRESSED_EXT;
+					String entryName = entry.name;
+					entryName = entryName.replace('\\', '/');
+					assert(entryName.charAt(entryName.length() - 1) != '/');
+					int idx = entryName.lastIndexOf('/');
+					if (idx != -1) {
+						entryName = entryName.substring(idx + 1);
+					}
+					fileName = entryName + "_" + i + "." + ROOM_COMPOSITION_EXT;
 				}
 				
 				File outFile = new File(baseDir, fileName);
+				if (!outFile.getParentFile().isDirectory() && !outFile.getParentFile().mkdirs()) {
+					throw new RuntimeException("Failed to create directories for complex room: " + outFile.getPath());
+				}
 				success = writeRoomAsFileInternal(outFile, nbt, entry.name, entry.weight, entry.cost, entry.tags);
 				path = outFile.getPath();
 			}
@@ -267,7 +280,7 @@ public class DungeonRoomLoader {
 		protected final List<DungeonRoomEntry> loadedRooms;
 		
 		public RoomReloadListener(String folder) {
-			super(folder, "gat", true);
+			super(folder, ROOM_COMPRESSED_EXT, true);
 			loadedRooms = new ArrayList<>();
 			MinecraftForge.EVENT_BUS.register(this);
 			
@@ -308,7 +321,7 @@ public class DungeonRoomLoader {
 		protected final List<DungeonRoomEntry> loadedRooms;
 		
 		public RoomCompReloadListener(String folder) {
-			super(folder, "cmp");
+			super(folder, ROOM_COMPOSITION_EXT);
 			loadedRooms = new ArrayList<>();
 			MinecraftForge.EVENT_BUS.register(this);
 			

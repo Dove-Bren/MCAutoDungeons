@@ -1,5 +1,7 @@
 package com.smanzana.autodungeons.world.dungeon.room;
 
+import javax.annotation.Nullable;
+
 import com.smanzana.autodungeons.api.world.IDungeonExitData;
 
 import net.minecraft.nbt.CompoundTag;
@@ -10,10 +12,11 @@ import net.minecraft.world.level.block.state.BlockState;
 public record DungeonExitData(
 		String tagFilter,
 		int priority,
-		BlockState replacementState
+		BlockState replacementState,
+		@Nullable CompoundTag replacementTag
 		) implements IDungeonExitData {
 	
-	public static final DungeonExitData EMPTY = new DungeonExitData(null, 0, Blocks.AIR.defaultBlockState());
+	public static final DungeonExitData EMPTY = new DungeonExitData(null, 0, Blocks.AIR.defaultBlockState(), null);
 	
 	public CompoundTag toNBT() {
 		CompoundTag tag = new CompoundTag();
@@ -23,6 +26,9 @@ public record DungeonExitData(
 		}
 		tag.putInt("priority", priority);
 		tag.put("replacementState", NbtUtils.writeBlockState(replacementState));
+		if (replacementTag != null) {
+			tag.put("replacementTag", replacementTag);
+		}
 		
 		return tag;
 	}
@@ -31,7 +37,8 @@ public record DungeonExitData(
 		final String tagFilter = nbt.contains("tagFilter") ? nbt.getString("tagFilter") : null;
 		final int priority = nbt.getInt("priority");
 		final BlockState replacementState = NbtUtils.readBlockState(nbt.getCompound("replacementState"));
-		return new DungeonExitData(tagFilter, priority, replacementState);
+		final CompoundTag replacementTag = nbt.contains("replacementTag") ? nbt.getCompound("replacementTag") : null;
+		return new DungeonExitData(tagFilter, priority, replacementState, replacementTag);
 	}
 
 	@Override
@@ -47,5 +54,10 @@ public record DungeonExitData(
 	@Override
 	public BlockState getReplacementState() {
 		return replacementState;
+	}
+	
+	@Override
+	public @Nullable CompoundTag getReplacementTag() {
+		return replacementTag;
 	}
 }

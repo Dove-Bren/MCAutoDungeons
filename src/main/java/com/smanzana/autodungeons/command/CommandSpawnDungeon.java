@@ -5,7 +5,6 @@ import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -17,7 +16,9 @@ import com.smanzana.autodungeons.world.dungeon.DungeonRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 public class CommandSpawnDungeon {
@@ -28,19 +29,18 @@ public class CommandSpawnDungeon {
 		dispatcher.register(
 				Commands.literal("spawndungeon")
 					.requires(s -> s.hasPermission(2))
-					.then(Commands.argument("type", StringArgumentType.string())
+					.then(Commands.argument("type", ResourceLocationArgument.id())
 							.suggests(CommandSpawnDungeon::GetSuggestions)
-							.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "type")))
+							.executes(ctx -> execute(ctx, ResourceLocationArgument.getId(ctx, "type")))
 							)
 				);
 	}
 	
-	private static final int execute(CommandContext<CommandSourceStack> context, final String typeName) throws CommandSyntaxException {
+	private static final int execute(CommandContext<CommandSourceStack> context, final ResourceLocation type) throws CommandSyntaxException {
 		
 		Dungeon dungeon = null;
 		for (Dungeon candidate : GetDungeons()) {
-			final String name = candidate.getRegistryName().toString();
-			if (name.equalsIgnoreCase(typeName)) {
+			if (candidate.getRegistryName().equals(type)) {
 				dungeon = candidate;
 				break;
 			}

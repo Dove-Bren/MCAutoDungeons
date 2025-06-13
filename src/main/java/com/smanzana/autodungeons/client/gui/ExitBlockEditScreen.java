@@ -17,6 +17,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -33,7 +34,7 @@ public class ExitBlockEditScreen extends Screen {
 	private EditBox tagEdit;
 	private EditBox priorityEdit;
 	private EditBox finalStateEdit;
-	private Button doneButton;
+	protected Button doneButton;
 	
 	public ExitBlockEditScreen(ExitBlockEntity entity) {
 		super(NarratorChatListener.NO_TITLE);
@@ -52,16 +53,19 @@ public class ExitBlockEditScreen extends Screen {
 		}
 		
 		BlockState replaceState;
+		CompoundTag replaceTag;
 		final BlockStateParser parser = new BlockStateParser(new StringReader(finalStateEdit.getValue()), false);
 		try {
 			parser.parse(true);
 			replaceState = parser.getState();
+			replaceTag = parser.getNbt();
 		} catch (CommandSyntaxException exception) {
 			AutoDungeons.LOGGER.error("Cannot submit unparseable blockstate for replacement field: " + finalStateEdit.getValue());
 			replaceState = Blocks.AIR.defaultBlockState();
+			replaceTag = null;
 		}
 		
-		final DungeonExitData data = new DungeonExitData(tag, priority, replaceState);
+		final DungeonExitData data = new DungeonExitData(tag, priority, replaceState, replaceTag);
 		NetworkHandler.sendToServer(new ExitBlockEditMessage(entity.getBlockPos(), data));
 	}
 	

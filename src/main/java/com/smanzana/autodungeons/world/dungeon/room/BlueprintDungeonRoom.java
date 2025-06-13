@@ -125,14 +125,14 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 					exitData
 			));
 			if (!debugConnections) {
-				block = BlueprintBlock.getBlueprintBlock(exitData.getReplacementState(), null);
+				block = BlueprintBlock.getBlueprintBlock(exitData.getReplacementState(), exitData.getReplacementTag());
 			}
 		} else if (IsEntry(block.getState())) {
 			final IDungeonEntryData entryData = ((IEntryMarker) block.getState().getBlock()).getEntryData(block.getState(), block.getTileEntityData());
 			if (!debugConnections && offset.equals(BlockPos.ZERO)) {
 				// Clear out any comparator that's there from capturing still
 				//block = BlueprintBlock.Air;
-				BlueprintBlock.getBlueprintBlock(entryData.getReplacementState(), null);
+				block = BlueprintBlock.getBlueprintBlock(entryData.getReplacementState(), null);
 			}
 		} else if (IsLargeKeySpot(block.getState())) {
 			largeKeySpots.add(new BlueprintLocation(offset, block.getFacing()));

@@ -3,7 +3,7 @@ package com.smanzana.autodungeons.block;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.api.block.IEntryMarker;
-import com.smanzana.autodungeons.api.block.IRoomPartition;
+import com.smanzana.autodungeons.api.block.scan.IRoomPartition;
 import com.smanzana.autodungeons.api.world.IDungeonEntryData;
 import com.smanzana.autodungeons.block.entity.EntryBlockEntity;
 

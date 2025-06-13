@@ -88,47 +88,49 @@ public class DungeonRoomInstance {
 		// Spawn room template
 		template.spawn(world, this.entry, bounds, this.roomID);
 		
-		// If we have a key, do special key placement
-		if (this.hasLargeKey) {
-			BlueprintLocation keyLoc = template.getKeyLocation(this.entry);
-			if (bounds == null || bounds.isInside(keyLoc.getPos())) {
-				dungeonTemplate.spawnLargeKey(this, world, keyLoc);
-			}
-		}
-		if (this.hasLargeDoor) {
-			BlueprintLocation doorLoc = template.getDoorLocation(this.entry);
-			if (bounds == null || bounds.isInside(doorLoc.getPos())) {
-				dungeonTemplate.spawnLargeDoor(this, world, doorLoc);
-			}
-		}
-		if (this.hasSmallKey) {
-			if (!this.template.supportsTreasure()) {
-				AutoDungeons.LOGGER.fatal("Room is meant to have a small key, but has no treasure locations");
-			} else {
-				// pick small key location based on something deterministic so that it'll be the same
-				// even if we can't spawn it in this call
-				Random rand = new Random(this.roomID.getLeastSignificantBits() ^ this.roomID.getMostSignificantBits());
-				List<BlueprintLocation> treasureSpots = this.template.getTreasureLocations(this.entry);
-				BlueprintLocation spot = treasureSpots.get((int) (rand.nextFloat() * treasureSpots.size()));
-				if (bounds == null || bounds.isInside(spot.getPos())) {
-					dungeonTemplate.spawnSmallKey(this, world, spot);
+		if (dungeonTemplate instanceof IPuzzleDungeon puzzleTemplate) {
+			// If we have a key, do special key placement
+			if (this.hasLargeKey) {
+				BlueprintLocation keyLoc = template.getKeyLocation(this.entry);
+				if (bounds == null || bounds.isInside(keyLoc.getPos())) {
+					puzzleTemplate.spawnLargeKey(this, world, keyLoc);
 				}
 			}
-		}
-		for (BlueprintLocation smallDoor : this.smallDoors) {
-			if (bounds == null || bounds.isInside(smallDoor.getPos())) {
-				dungeonTemplate.spawnSmallDoor(this, world, smallDoor, bounds);
-			}
-		}
-
-		if (this.template.supportsTreasure()) {
-			for (BlueprintLocation lootSpot : this.template.getTreasureLocations(this.entry)) {
-				if (bounds != null && !bounds.isInside(lootSpot.getPos())) {
-					continue; // Will come back for you later <3
+			if (this.hasLargeDoor) {
+				BlueprintLocation doorLoc = template.getDoorLocation(this.entry);
+				if (bounds == null || bounds.isInside(doorLoc.getPos())) {
+					puzzleTemplate.spawnLargeDoor(this, world, doorLoc);
 				}
-				
-				if (world.getBlockState(lootSpot.getPos()).getBlock() instanceof ChestBlock) {
-					LootUtil.generateLoot(world, lootSpot.getPos(), lootSpot.getFacing(), this.dungeonTemplate.getLootTableForRoom(this));
+			}
+			if (this.hasSmallKey) {
+				if (!this.template.supportsTreasure()) {
+					AutoDungeons.LOGGER.fatal("Room is meant to have a small key, but has no treasure locations");
+				} else {
+					// pick small key location based on something deterministic so that it'll be the same
+					// even if we can't spawn it in this call
+					Random rand = new Random(this.roomID.getLeastSignificantBits() ^ this.roomID.getMostSignificantBits());
+					List<BlueprintLocation> treasureSpots = this.template.getTreasureLocations(this.entry);
+					BlueprintLocation spot = treasureSpots.get((int) (rand.nextFloat() * treasureSpots.size()));
+					if (bounds == null || bounds.isInside(spot.getPos())) {
+						puzzleTemplate.spawnSmallKey(this, world, spot);
+					}
+				}
+			}
+			for (BlueprintLocation smallDoor : this.smallDoors) {
+				if (bounds == null || bounds.isInside(smallDoor.getPos())) {
+					puzzleTemplate.spawnSmallDoor(this, world, smallDoor, bounds);
+				}
+			}
+	
+			if (this.template.supportsTreasure()) {
+				for (BlueprintLocation lootSpot : this.template.getTreasureLocations(this.entry)) {
+					if (bounds != null && !bounds.isInside(lootSpot.getPos())) {
+						continue; // Will come back for you later <3
+					}
+					
+					if (world.getBlockState(lootSpot.getPos()).getBlock() instanceof ChestBlock) {
+						LootUtil.generateLoot(world, lootSpot.getPos(), lootSpot.getFacing(), this.dungeonTemplate.getLootTableForRoom(this));
+					}
 				}
 			}
 		}

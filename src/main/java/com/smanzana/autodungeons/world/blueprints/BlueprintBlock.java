@@ -90,6 +90,7 @@ public class BlueprintBlock {
 //	}
 	
 	public static BlueprintBlock Air = new BlueprintBlock((BlockState) null, null);
+	public static BlueprintBlock Void = new BlueprintBlock(Blocks.STRUCTURE_VOID.defaultBlockState(), null);
 	
 	private static final String NBT_TILE_ENTITY = "te_data";
 	private static final String NBT_BLOCKSTATE_TAG = "blockstate";

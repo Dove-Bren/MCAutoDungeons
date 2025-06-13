@@ -5,10 +5,17 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
+import com.google.common.collect.ImmutableSet;
+import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.api.block.IExitMarker;
+import com.smanzana.autodungeons.api.block.scan.IRoomBridge;
+import com.smanzana.autodungeons.api.block.scan.IRoomPartition;
+import com.smanzana.autodungeons.api.world.IDungeonExitData;
 import com.smanzana.autodungeons.block.BuiltinBlocks;
 import com.smanzana.autodungeons.block.DirectionalPlaceholderBlock;
 import com.smanzana.autodungeons.util.WorldUtil;
@@ -21,6 +28,7 @@ import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +50,7 @@ public final class AutoDungeonScanner {
 		private final List<ScannedRoomRecord> rooms;
 		private final List<BoundingBox> existingBounds;
 		private final List<FutureStart> nextStarts;
+		private final List<Set<BlockPos>> existingOverlapMap; // actual huge set of blocks captured across all rooms. Bounds checking is simpler.
 		
 		public int nextRoomID = 1;
 		
@@ -50,6 +59,7 @@ public final class AutoDungeonScanner {
 			existingBounds = new ArrayList<>();
 			nextStarts = new ArrayList<>();
 			rooms = new ArrayList<>();
+			existingOverlapMap = new ArrayList<>();
 			
 			nextStarts.add(new FutureStart(start, -1));
 		}
@@ -57,7 +67,11 @@ public final class AutoDungeonScanner {
 		protected final boolean alreadyInBounds(BlockPos pos) {
 			for (BoundingBox box : existingBounds) {
 				if (box.isInside(pos)) {
-					return true;
+					for (Set<BlockPos> overlap : existingOverlapMap) {
+						if (overlap.contains(pos)) {
+							return true;
+						}
+					}
 				}
 			}
 			return false;
@@ -69,8 +83,9 @@ public final class AutoDungeonScanner {
 			return id;
 		}
 		
-		protected final void addRoom(String roomID, Blueprint roomBlueprint, BoundingBox bounds) {
+		protected final void addRoom(String roomID, Blueprint roomBlueprint, BoundingBox bounds, Set<BlockPos> overlapSet) {
 			this.existingBounds.add(bounds);
+			this.existingOverlapMap.add(overlapSet);
 			this.rooms.add(new ScannedRoomRecord(roomBlueprint, this.name + "/" + roomID, roomID));
 		}
 		
@@ -80,6 +95,7 @@ public final class AutoDungeonScanner {
 			while (!nextStarts.isEmpty()) {
 				var start = nextStarts.remove(nextStarts.size() - 1);
 				if (this.alreadyInBounds(start.start.getPos())) {
+					AutoDungeons.LOGGER.info("Skipping room %d starting at %s since it appears to already be captured".formatted(start.id, start.start));
 					continue;
 				}
 				return new RoomBuilder(start, this);
@@ -109,7 +125,7 @@ public final class AutoDungeonScanner {
 		}
 		
 		public void capture(BlockGetter level) {
-			WorldUtil.WalkConnectedBlocks(level, start.start().getPos(), this, 1024 * 1024 * 1024);
+			WorldUtil.WalkConnectedBlocks(level, start.start().getPos(), this, 100000);
 		}
 		
 		protected static final String makeRoomName(ScanContext context, int roomID) {
@@ -119,34 +135,61 @@ public final class AutoDungeonScanner {
 			return "%s_%d".formatted(context.name, roomID);
 		}
 		
-		protected boolean shouldMakeEntry() {
-			int unused; // remove, since the ID data is stored on room record and not entry?
-			return false;// start.id >= 0;
-		}
-		
-		protected BlueprintBlock wrapEntry(BlockState wrappedState, Direction facing) {
-			BlockState entryState = BuiltinBlocks.entryBlock.defaultBlockState().setValue(DirectionalPlaceholderBlock.FACING, facing);
-			return BlueprintBlock.getBlueprintBlock(entryState, BuiltinBlocks.entryBlock.forgeEntryWrapperData(wrappedState));
-		}
-		
-		protected BlueprintBlock wrapExit(BlockState wrappedState, Direction facing, int otherRoomID) {
+		protected BlueprintBlock wrapExit(BlockState wrappedState, @Nullable CompoundTag blockEntData, Direction facing, int otherRoomID) {
 			final String otherRoomTag = makeRoomName(context, otherRoomID);
-			final DungeonExitData data = new DungeonExitData(otherRoomTag, 0, wrappedState);
+			final DungeonExitData data = new DungeonExitData(otherRoomTag, 0, wrappedState, blockEntData);
 			BlockState exitState = BuiltinBlocks.exitBlock.defaultBlockState().setValue(DirectionalPlaceholderBlock.FACING, facing);
 			return BlueprintBlock.getBlueprintBlock(exitState, BuiltinBlocks.exitBlock.forgeExitWrapperData(data));
 		}
 		
-		protected void recordBlock(BlockPos worldPos, BlockState state, @Nullable BlockEntity ent) {
+		protected boolean shouldWrapInExit(BlockGetter level, BlockPos worldPos, BlockState state, @Nullable BlockEntity ent) {
+			if (!isPartition(state, worldPos)) {
+				return false;
+			}
+			
+			// check if already connected via another neighboring exit block
+			if (partitionAlreadyConnected(level, state, worldPos)) {
+				return false;
+			}
+			
+			// Check if it would lead us to something that's already in our greater bounding boxes (circular room doors)
+			final BlueprintLocation partitionLocation = this.getPartition(worldPos, state);
+			final BlueprintLocation matchedLocation = this.getMatchedEntry(partitionLocation);
+			if (regionBlocks.containsKey(matchedLocation.getPos()) || context.alreadyInBounds(matchedLocation.getPos())) {
+				return false;
+			}
+			
+			return true;
+		}
+		
+		protected void recordBlock(BlockGetter level, BlockPos worldPos, BlockState state, @Nullable BlockEntity ent) {
 			BlueprintBlock block;
-			if (shouldMakeEntry() && worldPos.equals(start.start().getPos())) {
-				assert(ent == null);
-				block = wrapEntry(state, start.start().getFacing());
-			} else if (isExit(state)) {
-				final BlueprintLocation exitLocation = this.getExit(worldPos, state);
-				final int otherRoomID = context.addFutureStart(this.getMatchedEntry(exitLocation));
-				block = wrapExit(state, exitLocation.getFacing(), otherRoomID);
+			if (shouldWrapInExit(level, worldPos, state, ent)) {
+				final BlueprintLocation partitionLocation = this.getPartition(worldPos, state);
+				final int otherRoomID = context.addFutureStart(this.getMatchedEntry(partitionLocation));
+				
+				final BlockState replaceState;
+				final @Nullable CompoundTag replaceTag;
+				if (state.getBlock() instanceof IExitMarker) {
+					// For exits, collapse in this step
+					final CompoundTag entTag = ent != null ? ent.saveWithId() : null;
+					final IDungeonExitData data = ((IExitMarker) state.getBlock()).getExitData(state, entTag);
+					replaceState = data.getReplacementState();
+					replaceTag = data.getReplacementTag();
+				} else {
+					replaceState = state;
+					replaceTag = ent != null ? ent.saveWithId() : null;
+				}
+				
+				block = wrapExit(replaceState, replaceTag, partitionLocation.getFacing(), otherRoomID);
 			} else {
-				block = BlueprintBlock.getBlueprintBlock(state, ent == null ? null : ent.saveWithId()); // leaving out x,y,z metadata
+				if (state.getBlock() instanceof IExitMarker) {
+					final CompoundTag entTag = ent.saveWithId();
+					IDungeonExitData data = ((IExitMarker) state.getBlock()).getExitData(state, entTag);
+					block = BlueprintBlock.getBlueprintBlock(data.getReplacementState(), null);
+				} else {
+					block = BlueprintBlock.getBlueprintBlock(state, ent == null ? null : ent.saveWithId()); // leaving out x,y,z metadata
+				}
 			}
 			this.regionBlocks.put(worldPos, block);
 			maxWorldX = Math.max(maxWorldX, worldPos.getX());
@@ -161,19 +204,48 @@ public final class AutoDungeonScanner {
 			return state.canOcclude() && state.isCollisionShapeFullBlock(level, pos);
 		}
 		
-		protected boolean isExit(BlockState state) {
-			int unused; // should check direction in here
-			return state.getBlock() instanceof IExitMarker exit
-					&& exit.isExit(state);
+		protected boolean isPartition(BlockState state, BlockPos pos) {
+			return state.getBlock() instanceof IRoomPartition partition
+					&& partition.isPartition(state) // this specific state counts as an exit
+					;
 					
 		}
 		
-		protected BlueprintLocation getExit(BlockPos worldPos, BlockState state) {
-			return new BlueprintLocation(worldPos, ((IExitMarker) state.getBlock()).getFacing(state));
+		protected boolean partitionAlreadyConnected(BlockGetter level, BlockState state, BlockPos pos) {
+			// Start a mini scan for all connected states and see if they are already in block map
+			boolean[] found = {false};
+			IBlockWalker walker = new IBlockWalker() {
+
+				@Override
+				public boolean canVisit(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos,
+						BlockState walkState, int distance) {
+					return walkState == startState
+							|| walkState.getBlock() instanceof IRoomPartition; // collapse into other partitions even if
+													// block state doesn't match.
+													// I considered checking if block was the same...
+				}
+
+				@Override
+				public IBlockWalker.WalkResult walk(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos,
+						BlockState walkState, int distance, int walkCount, Consumer<BlockPos> addBlock) {
+					if (regionBlocks.containsKey(pos)) {
+						found[0] = true;
+						return IBlockWalker.WalkResult.ABORT; // stop iterating; we found one
+					}
+					return IBlockWalker.WalkResult.CONTINUE;
+				}
+				
+			};
+			WorldUtil.WalkConnectedBlocks(level, pos, walker, 64);
+			return found[0];
 		}
 		
-		protected BlueprintLocation getMatchedEntry(BlueprintLocation exit) {
-			return new BlueprintLocation(exit.getPos().relative(exit.getFacing().getOpposite()), exit.getFacing().getOpposite()); // opposite direction?
+		protected BlueprintLocation getPartition(BlockPos worldPos, BlockState state) {
+			return new BlueprintLocation(worldPos, ((IRoomPartition) state.getBlock()).getFacing(state));
+		}
+		
+		protected BlueprintLocation getMatchedEntry(BlueprintLocation parition) {
+			return new BlueprintLocation(parition.getPos().relative(parition.getFacing().getOpposite()), parition.getFacing());
 		}
 		
 		public BoundingBox determineBounds() {
@@ -185,7 +257,7 @@ public final class AutoDungeonScanner {
 			BlueprintBlock[] blocks = new BlueprintBlock[blockCount];
 			final Vec3i dimensions = new Vec3i(bounds.getXSpan(), bounds.getYSpan(), bounds.getZSpan());
 			
-			Arrays.fill(blocks, BlueprintBlock.Air);
+			Arrays.fill(blocks, BlueprintBlock.Void);
 			
 			// Iterate region saved blocks
 			// Using an iterator and destroying to try and ease memory requirements, and since it's a hashmap I don't
@@ -196,7 +268,8 @@ public final class AutoDungeonScanner {
 				
 				final BlockPos worldPos = entry.getKey();
 				final BlueprintBlock block = entry.getValue();
-				iter.remove();
+				entry.setValue(null); // remove reference
+				//iter.remove(); dont remove, because key set is used later
 				
 				// Don't bother checking that position is within bounds, since the array access
 				// will bounds check since it's Java anyways and crash there.
@@ -233,7 +306,8 @@ public final class AutoDungeonScanner {
 			BlueprintBlock[] blocks = collapseRegion(bounds);
 			
 			final Blueprint blueprint = new Blueprint(dims, blocks, adjustedStart);
-			context.addRoom(makeRoomName(context, start.id), blueprint, bounds);
+			context.addRoom(makeRoomName(context, start.id), blueprint, bounds, ImmutableSet.copyOf(regionBlocks.keySet()));
+			regionBlocks.clear();
 			return  blueprint;
 		}
 
@@ -245,19 +319,49 @@ public final class AutoDungeonScanner {
 				return false;
 			}
 			
-			if (this.isBoundary(state, world, pos) || this.isExit(state)) {
-				// going to return false, but want to capture it as a boundary block/exit
-				this.recordBlock(pos, state, world.getBlockEntity(pos));
-				return false;
-			}
 			return true;
 		}
 
 		@Override
-		public boolean walk(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos, BlockState state,
-				int distance, int walkCount) {
-			this.recordBlock(pos, state, world.getBlockEntity(pos));
-			return false; // false means keep walking
+		public IBlockWalker.WalkResult walk(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos, BlockState state,
+				int distance, int walkCount, Consumer<BlockPos> addBlock) {
+			// sanity check distance
+			if (distance > 200) {
+				AutoDungeons.LOGGER.error("Attempted to walk block larger than 200 blocks from start of scan. Ignoring!");
+				throw new RuntimeException("Attempted to walk block larger than 200 blocks from start of scan. Ignoring!");
+				//return IBlockWalker.WalkResult.ABORT;
+			}
+			if (walkCount != 0 && walkCount % 10000 == 0) {
+				AutoDungeons.LOGGER.info("Walked %d blocks while scanning room %d".formatted(walkCount, start.id));
+			} else if (walkCount == (100000) - 1) { // cap
+				AutoDungeons.LOGGER.warn("Walked up to the cap number of blocks. Saved room %d is probably incomplete".formatted(start.id));
+			}
+			
+			final @Nullable BlockEntity blockEntity = world.getBlockEntity(pos);
+			this.recordBlock(world, pos, state, blockEntity);
+			
+			// Add any 'bridged' locations, if applicable
+			if (state.getBlock() instanceof IRoomBridge bridge && bridge.isBridge(state)) {
+				bridge.visitBridge(world, state, pos, blockEntity, addBlock);
+			}
+			
+			if (this.isBoundary(state, world, pos)) {
+				// Stop at boundaries after recording them
+				return IBlockWalker.WalkResult.CONTINUE_NO_EXPAND;
+			} else if (this.isPartition(state, pos)) {
+				// Don't auto expand on exits, but do capture orthogonal to exit direction
+				Direction exitFacing = ((IRoomPartition) state.getBlock()).getFacing(state);
+				for (Direction tryDir : Direction.values()) {
+					if (tryDir == exitFacing || tryDir == exitFacing.getOpposite()) {
+						continue;
+					}
+					addBlock.accept(pos.relative(tryDir));
+				}
+				return IBlockWalker.WalkResult.CONTINUE_NO_EXPAND;
+			}
+			// else capture normal block
+			
+			return IBlockWalker.WalkResult.CONTINUE;
 		}
 	}
 	
@@ -293,7 +397,7 @@ public final class AutoDungeonScanner {
 		RoomBuilder capture = context.startNextRoom();
 		
 		while (capture != null) {
-			System.out.println("Capturing room starting at %s".formatted(startPos));
+			System.out.println("Capturing room %d starting at %s".formatted(capture.start.id, capture.start.start));
 			capture.capture(world);
 			
 			System.out.println("Discovered bounds %s".formatted(capture.determineBounds()));

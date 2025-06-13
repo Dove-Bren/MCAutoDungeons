@@ -117,6 +117,13 @@ public class WorldUtil {
 	}
 	
 	public static interface IBlockWalker {
+		
+		public static enum WalkResult {
+			CONTINUE, // Continue scanning like normal, including spreading to nearby positions
+			CONTINUE_NO_EXPAND, // Continue scanning, but don't add any neighbors of this walk target
+			ABORT // Stop scanning
+		};
+		
 		/**
 		 * Check whether the provided block/pos COULD be visitted. It may or may not be walked to depending on iteration order.
 		 * A typical check here is that the block state is related to the one that started the walk.
@@ -132,7 +139,7 @@ public class WorldUtil {
 		
 		/**
 		 * Actually visit a block/pos.
-		 * Return whether to STOP walking. False continues walking.
+		 * Return whether to STOP walking, continue, or continue without neighbors
 		 * @param world
 		 * @param startPos
 		 * @param startState
@@ -142,7 +149,7 @@ public class WorldUtil {
 		 * @param walkCount
 		 * @return
 		 */
-		public boolean walk(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos, BlockState state, int distance, int walkCount);
+		public WalkResult walk(BlockGetter world, BlockPos startPos, BlockState startState, BlockPos pos, BlockState state, int distance, int walkCount, Consumer<BlockPos> addVisitTarget);
 	}
 	
 	/**
@@ -160,10 +167,9 @@ public class WorldUtil {
 		int walkCount = 0;
 		
 		final Consumer<BlockPos> checkAndAdd = (pos) -> {
-			if (!visited.contains(pos) && walker.canVisit(world, start, startState, pos, world.getBlockState(pos), getBlockDistance(start, pos))) {
+			if (visited.add(pos) && walker.canVisit(world, start, startState, pos, world.getBlockState(pos), getBlockDistance(start, pos))) {
 				next.add(pos);
 			}
-			visited.add(pos);
 		};
 		
 		next.add(start);
@@ -176,19 +182,22 @@ public class WorldUtil {
 			BlockState state = world.getBlockState(last);
 			
 			final int dist = getBlockDistance(start, last);
-			if (walker.walk(world, start, startState, last, state, dist, walkCount++)) {
+			final IBlockWalker.WalkResult result = walker.walk(world, start, startState, last, state, dist, walkCount++, checkAndAdd); 
+			if (result == IBlockWalker.WalkResult.ABORT) {
 				break;
 			}
 			if (walkCount >= maxIterations) {
 				break;
 			}
 			
-			checkAndAdd.accept(last.above());
-			checkAndAdd.accept(last.below());
-			checkAndAdd.accept(last.north());
-			checkAndAdd.accept(last.east());
-			checkAndAdd.accept(last.south());
-			checkAndAdd.accept(last.west());
+			if (result != IBlockWalker.WalkResult.CONTINUE_NO_EXPAND) {
+				checkAndAdd.accept(last.above());
+				checkAndAdd.accept(last.below());
+				checkAndAdd.accept(last.north());
+				checkAndAdd.accept(last.east());
+				checkAndAdd.accept(last.south());
+				checkAndAdd.accept(last.west());
+			}
 		}
 		
 		return last;

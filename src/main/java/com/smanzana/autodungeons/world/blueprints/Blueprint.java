@@ -1,6 +1,7 @@
 package com.smanzana.autodungeons.world.blueprints;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -221,39 +222,46 @@ public class Blueprint implements IBlueprint {
 		BlockEntity te = null;
 		
 		if (context.placer == null || !context.placer.spawnBlock(context, at, direction, block)) {
-			placeState = block.getSpawnState(direction);
-			if (placeState != null) {
-				// TODO: add fluid state support
-				context.world.setBlock(at, placeState, 2);
-				if (WorldUtil.blockNeedsGenFixup(block.getState())) {
-					if (context.isWorldGen) {
-						context.world.getChunk(at).markPosForPostprocessing(at);
-					} else {
-						BlockState blockstate = context.world.getBlockState(at);
-						BlockState blockstate1 = Block.updateFromNeighbourShapes(blockstate, context.world, at);
-						context.world.setBlock(at, blockstate1, 20);
-					}
-				}
-				
-				CompoundTag tileEntityData = block.getTileEntityData();
-				if (tileEntityData != null) {
-					te = BlockEntity.loadStatic(at, placeState, tileEntityData.copy());
-					
-					if (te != null) {
-						if (context.isWorldGen || !(context.world instanceof ServerLevelAccessor)) {
-							context.world.getChunk(at).setBlockEntity(te);
-						} else {
-							((ServerLevelAccessor) context.world).getLevel().setBlockEntity(te);
-						}
-						this.fixupTileEntity(te, direction, context);
-					} else {
-						AutoDungeons.LOGGER.error("Could not deserialize TileEntity with id \"" + tileEntityData.getString("id") + "\"");
-					}
-				}
+			// Special no-op for voiod
+			if (block == BlueprintBlock.Void || block.getState() == Blocks.STRUCTURE_VOID.defaultBlockState()) {
+				; // do nothing; don't modify world
+				placeState = Blocks.STRUCTURE_VOID.defaultBlockState();
 			} else {
-				//world.removeBlock(at, false);
-				placeState = Blocks.AIR.defaultBlockState();
-				context.world.setBlock(at, placeState, 2);
+			
+				placeState = block.getSpawnState(direction);
+				if (placeState != null) {
+					// TODO: add fluid state support
+					context.world.setBlock(at, placeState, 2);
+					if (WorldUtil.blockNeedsGenFixup(block.getState())) {
+						if (context.isWorldGen) {
+							context.world.getChunk(at).markPosForPostprocessing(at);
+						} else {
+							BlockState blockstate = context.world.getBlockState(at);
+							BlockState blockstate1 = Block.updateFromNeighbourShapes(blockstate, context.world, at);
+							context.world.setBlock(at, blockstate1, 20);
+						}
+					}
+					
+					CompoundTag tileEntityData = block.getTileEntityData();
+					if (tileEntityData != null) {
+						te = BlockEntity.loadStatic(at, placeState, tileEntityData.copy());
+						
+						if (te != null) {
+							if (context.isWorldGen || !(context.world instanceof ServerLevelAccessor)) {
+								context.world.getChunk(at).setBlockEntity(te);
+							} else {
+								((ServerLevelAccessor) context.world).getLevel().setBlockEntity(te);
+							}
+							this.fixupTileEntity(te, direction, context);
+						} else {
+							AutoDungeons.LOGGER.error("Could not deserialize TileEntity with id \"" + tileEntityData.getString("id") + "\"");
+						}
+					}
+				} else {
+					//world.removeBlock(at, false);
+					placeState = Blocks.AIR.defaultBlockState();
+					context.world.setBlock(at, placeState, 2);
+				}
 			}
 		} else {
 			// placer handled placement. Do slower lookup of what happened
@@ -539,6 +547,7 @@ public class Blueprint implements IBlueprint {
 			} else {
 				blocks = new BlueprintBlock[masterDims.getX() * masterDims.getY() * masterDims.getZ()];
 			}
+			Arrays.fill(blocks, BlueprintBlock.Void);
 			
 			for (int i = 0; i < count; i++) {
 				CompoundTag tag = (CompoundTag) list.get(i);
