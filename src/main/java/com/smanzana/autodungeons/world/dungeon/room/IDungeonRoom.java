@@ -6,10 +6,12 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
+import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public interface IDungeonRoom {
 	
@@ -76,12 +78,14 @@ public interface IDungeonRoom {
 	
 	public boolean hasTraps();
 	
-	public void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, UUID dungeonID);
+	public void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, DungeonInstance dungeonInstance, UUID roomID);
 	
-	default public void spawn(LevelAccessor world, BlueprintLocation start) {
-		spawn(world, start, (BoundingBox) null, UUID.randomUUID());
+	default public void spawn(LevelAccessor world, BlueprintLocation start, DungeonInstance dungeonInstance) {
+		spawn(world, start, (BoundingBox) null, dungeonInstance, UUID.randomUUID());
 	}
 	
 	public ResourceLocation getRoomID();
+
+	public @Nullable Component getDisplayName();
 
 }

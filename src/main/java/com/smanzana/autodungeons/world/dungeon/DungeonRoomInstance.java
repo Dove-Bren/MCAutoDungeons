@@ -86,7 +86,7 @@ public class DungeonRoomInstance {
 	
 	public void spawn(LevelAccessor world, BoundingBox bounds) {
 		// Spawn room template
-		template.spawn(world, this.entry, bounds, this.roomID);
+		template.spawn(world, this.entry, bounds, getDungeonInstance(), this.roomID);
 		
 		if (dungeonTemplate instanceof IPuzzleDungeon puzzleTemplate) {
 			// If we have a key, do special key placement

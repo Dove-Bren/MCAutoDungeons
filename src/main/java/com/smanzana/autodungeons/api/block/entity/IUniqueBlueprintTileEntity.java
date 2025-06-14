@@ -2,6 +2,8 @@ package com.smanzana.autodungeons.api.block.entity;
 
 import java.util.UUID;
 
+import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
+
 /**
  * This tile entity wants to do something unique per every room template it's in, such as generating new
  * world key pairs for locks and keys so that ones from other instances of this tile entity in other
@@ -17,10 +19,10 @@ public interface IUniqueBlueprintTileEntity {
 	 * So keys that should match across rooms but not other copies of the tile entity in other dungeons
 	 * should uniquify themselves with the dungeonID, whereas entities that should be unique per room
 	 * should use the roomID.
-	 * @param dungeonID
+	 * @param dungeonInstance
 	 * @param roomID
 	 * @param isWorldGen
 	 */
-	public void onRoomBlueprintSpawn(UUID dungeonID, UUID roomID, boolean isWorldGen);
+	public void onRoomBlueprintSpawn(DungeonInstance dungeonInstance, UUID roomID, boolean isWorldGen);
 	
 }

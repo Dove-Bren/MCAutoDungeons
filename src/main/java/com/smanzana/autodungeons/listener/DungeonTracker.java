@@ -12,6 +12,9 @@ import com.smanzana.autodungeons.network.message.DungeonTrackerUpdateMessage;
 import com.smanzana.autodungeons.world.dungeon.DungeonRecord;
 import com.smanzana.autodungeons.world.gen.DungeonStructure;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,6 +95,9 @@ public class DungeonTracker {
 	
 	public static class Client extends DungeonTracker {
 	
+		protected Component lastDungeonTitle = null;
+		protected Component lastRoomTitle = null;
+		
 		public Client() {
 			super();
 		}
@@ -102,8 +108,33 @@ public class DungeonTracker {
 				Player player = AutoDungeons.GetProxy().getPlayer();
 				if (player != null) {
 					DungeonRecord record = getDungeon(player);
+					Component dungeonDisplayName = null;
+					Component roomDisplayName = null;
 					if (record != null) {
 						record.structure.getDungeon().clientTick(player.getCommandSenderWorld(), player);
+						dungeonDisplayName = record.structure.getDungeon().getDisplayTitle();
+						if (record.currentRoom != null) {
+							roomDisplayName = record.currentRoom.getRoomTemplate().getDisplayName();
+						}
+					}
+					
+					final boolean newTitle = !Objects.equals(dungeonDisplayName, lastDungeonTitle); 
+					final boolean newSubtitle = !Objects.equals(roomDisplayName, lastRoomTitle);
+					if (newTitle || newSubtitle) {
+						lastDungeonTitle = dungeonDisplayName;
+						lastRoomTitle = roomDisplayName;
+						
+						Minecraft mc = Minecraft.getInstance();
+						if (newTitle) {
+							// if title is different, always show both
+							mc.gui.setSubtitle(lastRoomTitle);
+							mc.gui.setTitle(lastDungeonTitle);
+						} else {
+							// just room title changed, so don't show title
+							mc.gui.setSubtitle(lastRoomTitle);
+							mc.gui.setTitle(TextComponent.EMPTY);
+						}
+						
 					}
 				}
 			}

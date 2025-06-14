@@ -42,11 +42,12 @@ public final class AutoDungeonScanner {
 	
 	private static final record FutureStart(BlueprintLocation start, int id) {}
 	
-	public static final record ScannedRoomRecord(Blueprint blueprint, String roomName, String roomTag) {};
+	public static final record ScannedRoomRecord(Blueprint blueprint, String roomName, @Nullable String displayName, String roomTag) {};
 
 	private static final class ScanContext {
 		
 		public final String name;
+		public final @Nullable String defaultDisplayName;
 		private final List<ScannedRoomRecord> rooms;
 		private final List<BoundingBox> existingBounds;
 		private final List<FutureStart> nextStarts;
@@ -54,8 +55,9 @@ public final class AutoDungeonScanner {
 		
 		public int nextRoomID = 1;
 		
-		protected ScanContext(BlueprintLocation start, String name) {
+		protected ScanContext(BlueprintLocation start, String name, @Nullable String defaultDisplayName) {
 			this.name = name;
+			this.defaultDisplayName = defaultDisplayName;
 			existingBounds = new ArrayList<>();
 			nextStarts = new ArrayList<>();
 			rooms = new ArrayList<>();
@@ -83,10 +85,10 @@ public final class AutoDungeonScanner {
 			return id;
 		}
 		
-		protected final void addRoom(String roomID, Blueprint roomBlueprint, BoundingBox bounds, Set<BlockPos> overlapSet) {
+		protected final void addRoom(String roomID, @Nullable String displayName, Blueprint roomBlueprint, BoundingBox bounds, Set<BlockPos> overlapSet) {
 			this.existingBounds.add(bounds);
 			this.existingOverlapMap.add(overlapSet);
-			this.rooms.add(new ScannedRoomRecord(roomBlueprint, this.name + "/" + roomID, roomID));
+			this.rooms.add(new ScannedRoomRecord(roomBlueprint, this.name + "/" + roomID, displayName, roomID));
 		}
 		
 		
@@ -115,6 +117,7 @@ public final class AutoDungeonScanner {
 		private int minWorldX, minWorldY, minWorldZ;
 		private int maxWorldX, maxWorldY, maxWorldZ;
 		private final Map<BlockPos, BlueprintBlock> regionBlocks;
+		private String displayName;
 		
 		public RoomBuilder(FutureStart start, ScanContext context) {
 			this.start = start;
@@ -122,6 +125,7 @@ public final class AutoDungeonScanner {
 			this.regionBlocks = new HashMap<>(1024 * 1024);
 			minWorldX = minWorldY = minWorldZ = Integer.MAX_VALUE;
 			maxWorldX = maxWorldY = maxWorldZ = Integer.MIN_VALUE;
+			this.displayName = context.defaultDisplayName;
 		}
 		
 		public void capture(BlockGetter level) {
@@ -198,6 +202,8 @@ public final class AutoDungeonScanner {
 			minWorldX = Math.min(minWorldX, worldPos.getX());
 			minWorldY = Math.min(minWorldY, worldPos.getY());
 			minWorldZ = Math.min(minWorldZ, worldPos.getZ());
+			
+			// TODO: have some way for rooms to specify their display name
 		}
 		
 		protected boolean isBoundary(BlockState state, BlockGetter level, BlockPos pos) {
@@ -306,7 +312,7 @@ public final class AutoDungeonScanner {
 			BlueprintBlock[] blocks = collapseRegion(bounds);
 			
 			final Blueprint blueprint = new Blueprint(dims, blocks, adjustedStart);
-			context.addRoom(makeRoomName(context, start.id), blueprint, bounds, ImmutableSet.copyOf(regionBlocks.keySet()));
+			context.addRoom(makeRoomName(context, start.id), displayName, blueprint, bounds, ImmutableSet.copyOf(regionBlocks.keySet()));
 			regionBlocks.clear();
 			return  blueprint;
 		}
@@ -340,8 +346,8 @@ public final class AutoDungeonScanner {
 			final @Nullable BlockEntity blockEntity = world.getBlockEntity(pos);
 			this.recordBlock(world, pos, state, blockEntity);
 			
-			// Add any 'bridged' locations, if applicable
-			if (state.getBlock() instanceof IRoomBridge bridge && bridge.isBridge(state)) {
+			// Add any 'bridged' locations, if applicable (and not first block, as capture convenience)
+			if (distance != 0 && state.getBlock() instanceof IRoomBridge bridge && bridge.isBridge(state)) {
 				bridge.visitBridge(world, state, pos, blockEntity, addBlock);
 			}
 			
@@ -373,8 +379,8 @@ public final class AutoDungeonScanner {
 	 * @param name
 	 * @return
 	 */
-	public static final Blueprint ScanSingleRoom(BlockGetter world, BlockPos startPos, String name) {
-		ScanContext context = new ScanContext(new BlueprintLocation(startPos, Direction.NORTH), name);
+	public static final Blueprint ScanSingleRoom(BlockGetter world, BlockPos startPos, String name, @Nullable String defaultDisplayName) {
+		ScanContext context = new ScanContext(new BlueprintLocation(startPos, Direction.NORTH), name, defaultDisplayName);
 		RoomBuilder capture = context.startNextRoom();
 		
 		System.out.println("Capturing room starting at %s".formatted(startPos));
@@ -392,8 +398,8 @@ public final class AutoDungeonScanner {
 	 * @param name
 	 * @return
 	 */
-	public static final List<ScannedRoomRecord> ScanDungeon(BlockGetter world, BlockPos startPos, String name) {
-		ScanContext context = new ScanContext(new BlueprintLocation(startPos, Direction.NORTH), name);
+	public static final List<ScannedRoomRecord> ScanDungeon(BlockGetter world, BlockPos startPos, String name, @Nullable String defaultDisplayName) {
+		ScanContext context = new ScanContext(new BlueprintLocation(startPos, Direction.NORTH), name, defaultDisplayName);
 		RoomBuilder capture = context.startNextRoom();
 		
 		while (capture != null) {

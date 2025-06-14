@@ -2,6 +2,8 @@ package com.smanzana.autodungeons.command;
 
 import java.util.LinkedList;
 
+import javax.annotation.Nullable;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -14,13 +16,13 @@ import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
 import com.smanzana.autodungeons.world.dungeon.room.BlueprintDungeonRoom;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomLoader;
 
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.MinecraftForge;
 
 public class CommandWriteRoom {
@@ -30,11 +32,14 @@ public class CommandWriteRoom {
 				Commands.literal("writeroom")
 					.requires(s -> s.hasPermission(2))
 					.then(Commands.argument("name", StringArgumentType.greedyString())
-						.then(Commands.argument("weight", IntegerArgumentType.integer(1))
-							.then(Commands.argument("cost", IntegerArgumentType.integer(1))
-								.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name"), IntegerArgumentType.getInteger(ctx, "weight"), IntegerArgumentType.getInteger(ctx, "cost")))
+						.then(Commands.argument("displayname", StringArgumentType.word())
+							.then(Commands.argument("weight", IntegerArgumentType.integer(1))
+								.then(Commands.argument("cost", IntegerArgumentType.integer(1))
+									.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "displayname"), IntegerArgumentType.getInteger(ctx, "weight"), IntegerArgumentType.getInteger(ctx, "cost")))
+									)
+								.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "displayname"), IntegerArgumentType.getInteger(ctx, "weight")))
 								)
-							.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name"), IntegerArgumentType.getInteger(ctx, "weight")))
+							.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "displayname")))
 							)
 						.executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "name")))
 						)
@@ -42,14 +47,18 @@ public class CommandWriteRoom {
 	}
 	
 	private static final int execute(CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
-		return execute(context, name, 1);
+		return execute(context, name, null);
 	}
 	
-	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final int weight) throws CommandSyntaxException {
-		return execute(context, name, weight, 1);
+	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final @Nullable String displayname) throws CommandSyntaxException {
+		return execute(context, name, displayname, 1);
 	}
 	
-	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final int weight, final int cost) throws CommandSyntaxException {
+	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final @Nullable String displayname, final int weight) throws CommandSyntaxException {
+		return execute(context, name, displayname, weight, 1);
+	}
+	
+	private static final int execute(CommandContext<CommandSourceStack> context, final String name, final @Nullable String displayname, final int weight, final int cost) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative()) {
@@ -99,7 +108,7 @@ public class CommandWriteRoom {
 				minPos, maxPos,
 				foundEntry[0]);
 		
-		if (DungeonRoomLoader.instance().writeRoomAsFile(blueprint, name, weight, cost, new LinkedList<>())) {
+		if (DungeonRoomLoader.instance().writeRoomAsFile(blueprint, name, displayname, weight, cost, new LinkedList<>())) {
 			context.getSource().sendSuccess(new TextComponent("Room written!"), true);
 		} else {
 			context.getSource().sendSuccess(new TextComponent("An error was encountered while writing the room"), true);

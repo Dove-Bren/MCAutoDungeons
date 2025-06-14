@@ -27,6 +27,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -66,14 +68,16 @@ public class DungeonRoomLoader {
 		public Blueprint blueprint;
 		public final ResourceLocation id;
 		public final String name;
+		public final String displayName;
 		public final List<String> tags;
 		public final int weight;
 		public final int cost;
 		
-		public DungeonRoomEntry(Blueprint blueprint, ResourceLocation id, String name, List<String> tags, int weight, int cost) {
+		public DungeonRoomEntry(Blueprint blueprint, ResourceLocation id, String name, String displayName, List<String> tags, int weight, int cost) {
 			this.blueprint = blueprint;
 			this.id = id;
 			this.name = name;
+			this.displayName = displayName;
 			this.tags = tags;
 			this.weight = weight;
 			this.cost = cost;
@@ -84,12 +88,16 @@ public class DungeonRoomLoader {
 	private static final String NBT_TAGS = "tags";
 	private static final String NBT_WEIGHT = "weight";
 	private static final String NBT_NAME = "name";
+	private static final String NBT_DISPLAY_NAME = "display_name";
 	private static final String NBT_COST = "cost";
 	private static final String NBT_ID = "id";
 	
-	protected static final CompoundTag toNBT(CompoundTag blueprintTag, @Nullable ResourceLocation ID, String name, int weight, int cost, List<String> tags) {
+	protected static final CompoundTag toNBT(CompoundTag blueprintTag, @Nullable ResourceLocation ID, String name, String displayName, int weight, int cost, List<String> tags) {
 		CompoundTag nbt = new CompoundTag();
 		nbt.putString(NBT_NAME, name);
+		if (displayName != null && !displayName.isBlank()) {
+			nbt.putString(NBT_DISPLAY_NAME, displayName);
+		}
 		nbt.putInt(NBT_WEIGHT, weight);
 		nbt.putInt(NBT_COST, cost);
 		nbt.put(NBT_BLUEPRINT, blueprintTag);
@@ -123,6 +131,7 @@ public class DungeonRoomLoader {
 		}
 		
 		String name = nbt.getString(NBT_NAME);
+		String displayName = nbt.contains(NBT_DISPLAY_NAME) ? nbt.getString(NBT_DISPLAY_NAME) : null;
 		int weight = nbt.getInt(NBT_WEIGHT);
 		int cost = nbt.contains(NBT_COST) ? nbt.getInt(NBT_COST) : 1;
 		ResourceLocation id = nbt.contains(NBT_ID) ? new ResourceLocation(nbt.getString(NBT_ID)) : null;
@@ -164,17 +173,17 @@ public class DungeonRoomLoader {
 //			writeRoomAsFile(blueprint, name, weight, cost, tags);
 //		}
 		
-		return new DungeonRoomEntry(blueprint, id, name, tags, weight, cost);
+		return new DungeonRoomEntry(blueprint, id, name, displayName, tags, weight, cost);
 	}
 	
 	public final File roomLoadFolder;
 	public final File roomSaveFolder;
 	
-	private final boolean writeRoomAsFileInternal(File saveFile, CompoundTag blueprintTag, String name, int weight, int cost, List<String> tags) {
+	private final boolean writeRoomAsFileInternal(File saveFile, CompoundTag blueprintTag, String name, @Nullable String displayName, int weight, int cost, List<String> tags) {
 		boolean success = true;
 		
 		try {
-			NbtIo.writeCompressed(toNBT(blueprintTag, null, name, weight, cost, tags), new FileOutputStream(saveFile));
+			NbtIo.writeCompressed(toNBT(blueprintTag, null, name, displayName, weight, cost, tags), new FileOutputStream(saveFile));
 			//CompressedStreamTools.safeWrite(toNBT(blueprintTag, name, weight, tags), saveFile);
 		} catch (IOException e) {
 			e.printStackTrace();
@@ -187,8 +196,8 @@ public class DungeonRoomLoader {
 		return success;
 	}
 	
-	public final boolean writeRoomAsFile(Blueprint blueprint, String name, int weight, int cost, List<String> tags) {
-		return writeRoomAsFile(new DungeonRoomEntry(blueprint, null, name, tags, weight, cost));
+	public final boolean writeRoomAsFile(Blueprint blueprint, String name, @Nullable String displayName, int weight, int cost, List<String> tags) {
+		return writeRoomAsFile(new DungeonRoomEntry(blueprint, null, name, displayName, tags, weight, cost));
 	}
 	
 	protected final boolean writeRoomAsFile(DungeonRoomEntry entry) {
@@ -225,7 +234,7 @@ public class DungeonRoomLoader {
 				if (!outFile.getParentFile().isDirectory() && !outFile.getParentFile().mkdirs()) {
 					throw new RuntimeException("Failed to create directories for complex room: " + outFile.getPath());
 				}
-				success = writeRoomAsFileInternal(outFile, nbt, entry.name, entry.weight, entry.cost, entry.tags);
+				success = writeRoomAsFileInternal(outFile, nbt, entry.name, entry.displayName, entry.weight, entry.cost, entry.tags);
 				path = outFile.getPath();
 			}
 		} else {
@@ -235,7 +244,7 @@ public class DungeonRoomLoader {
 			}
 			success = writeRoomAsFileInternal(outFile,
 					entry.blueprint.toNBT(),
-					entry.name, entry.weight, entry.cost, entry.tags);
+					entry.name, entry.displayName, entry.weight, entry.cost, entry.tags);
 			path = outFile.getPath();
 		}
 		
@@ -259,7 +268,7 @@ public class DungeonRoomLoader {
 	public List<CompoundTag> getServerData() {
 		List<CompoundTag> data = new ArrayList<>(loadedRooms.size());
 		for (DungeonRoomEntry room : loadedRooms) {
-			data.add(toNBT(room.blueprint.toNBTIgnoringSize(), room.id, room.name, room.weight, room.cost, room.tags));
+			data.add(toNBT(room.blueprint.toNBTIgnoringSize(), room.id, room.name, room.displayName, room.weight, room.cost, room.tags));
 		}
 		return data;
 	}
@@ -269,8 +278,12 @@ public class DungeonRoomLoader {
 		
 		// Blueprint Rooms
 		for (DungeonRoomEntry entry : this.loadedRooms) {
-			registry.register(entry.name, new BlueprintDungeonRoom(entry.id, entry.blueprint), entry.weight, entry.cost, entry.tags);;
+			registry.register(entry.name, new BlueprintDungeonRoom(entry.id, entry.blueprint, MakeRoomDisplayName(entry.displayName)), entry.weight, entry.cost, entry.tags);;
 		}
+	}
+	
+	public static @Nullable Component MakeRoomDisplayName(@Nullable String displayName) {
+		return displayName == null ? null : new TranslatableComponent("dungeon.room.%s.name".formatted(displayName));
 	}
 	
 	private static class RoomReloadListener extends NBTReloadListener {

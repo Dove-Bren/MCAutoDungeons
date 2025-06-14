@@ -14,6 +14,8 @@ import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
@@ -23,6 +25,10 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent.RenderFogEvent;
@@ -32,6 +38,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 	
 	protected final Dungeon self;
 	
+	protected Component title;
 	protected int color;
 	protected ResourceLocation lootTable;
 	
@@ -39,6 +46,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		this.self = this;
 		this.color = 0x80602080;
 		this.lootTable = new ResourceLocation("minecraft:chests/simple_dungeon");
+		this.title = TextComponent.EMPTY;
 	}
 	
 	@Deprecated
@@ -66,8 +74,22 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		return this;
 	}
 	
+	public Dungeon setDisplayTitle(Component title) {
+		this.title = title;
+		return this;
+	}
+	
+	public Component getDisplayTitle() {
+		return this.title;
+	}
+	
 	protected ResourceLocation getLootTableForRoom(DungeonRoomInstance room) {
 		return getLootTable();
+	}
+
+	public HeightProvider getSpawnHeight(WorldGenerationContext genContext) {
+		// Pick random Y between 45 and 75 from bottom of world by default
+		return UniformHeight.of(VerticalAnchor.aboveBottom(45), VerticalAnchor.aboveBottom(75));
 	}
 	
 	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start) {

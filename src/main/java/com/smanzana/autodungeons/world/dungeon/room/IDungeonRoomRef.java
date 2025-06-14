@@ -7,11 +7,13 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
+import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomRegistry.DungeonRoomRecord;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * Reference to a dungeon room. Used instead of passing instances themselves
@@ -125,18 +127,23 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 	}
 
 	@Override
-	public default void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, UUID dungeonID) {
-		get().spawn(world, start, bounds, dungeonID);
+	public default void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, DungeonInstance dungeonInstance, UUID roomID) {
+		get().spawn(world, start, bounds, dungeonInstance, roomID);
 	}
 	
 	@Override
-	public default void spawn(LevelAccessor world, BlueprintLocation start) {
-		get().spawn(world, start);
+	public default void spawn(LevelAccessor world, BlueprintLocation start, DungeonInstance dungeonInstance) {
+		get().spawn(world, start, dungeonInstance);
 	}
 
 	@Override	
 	public default ResourceLocation getRoomID() {
 		return get().getRoomID();
+	}
+	
+	@Override
+	public default @Nullable Component getDisplayName() {
+		return get().getDisplayName();
 	}
 	
 	

@@ -24,16 +24,18 @@ import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
 import com.smanzana.autodungeons.world.blueprints.BlueprintSpawnContext;
 import com.smanzana.autodungeons.world.blueprints.IBlueprint;
 import com.smanzana.autodungeons.world.blueprints.IBlueprintBlockPlacer;
+import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.core.Vec3i;
-import net.minecraft.world.level.LevelAccessor;
 
 /**
  * Room where the room structure is a blueprint.
@@ -44,11 +46,11 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	
 	protected static class BlueprintDungeonRoomPlacer implements IBlueprintBlockPlacer {
 
-		private final UUID dungeonID;
+		private final DungeonInstance dungeonInstance;
 		private final UUID roomID;
 		
-		public BlueprintDungeonRoomPlacer(UUID dungeonID, UUID roomID) {
-			this.dungeonID = dungeonID;
+		public BlueprintDungeonRoomPlacer(DungeonInstance dungeonInstance, UUID roomID) {
+			this.dungeonInstance = dungeonInstance;
 			this.roomID = roomID;
 		}
 
@@ -61,7 +63,7 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 		public void finalizeBlock(BlueprintSpawnContext context, BlockPos pos, BlockState placedState, @Nullable BlockEntity te, Direction direction, BlueprintBlock block) {
 			if (te != null) {
 				if (te instanceof IUniqueBlueprintTileEntity) {
-					((IUniqueBlueprintTileEntity) te).onRoomBlueprintSpawn(dungeonID, roomID, context.isWorldGen);
+					((IUniqueBlueprintTileEntity) te).onRoomBlueprintSpawn(dungeonInstance, roomID, context.isWorldGen);
 				}
 			}
 		}
@@ -69,14 +71,16 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	
 	private final ResourceLocation id;
 	private final IBlueprint blueprint;
+	private final @Nullable Component displayName;
 	private final Set<DungeonRoomExit> doors;
 	private final List<BlueprintLocation> largeKeySpots;
 	private @Nullable BlueprintLocation largeKeyDoor;
 	private final List<BlueprintLocation> chestsRelative;
 	
-	public BlueprintDungeonRoom(ResourceLocation id, Blueprint blueprint) {
+	public BlueprintDungeonRoom(ResourceLocation id, Blueprint blueprint, @Nullable Component displayName) {
 		this.id = id;
 		this.blueprint = blueprint;
+		this.displayName = displayName;
 		this.doors = new HashSet<>();
 		this.largeKeySpots = new ArrayList<>();
 		this.largeKeyDoor = null;
@@ -136,9 +140,13 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 			}
 		} else if (IsLargeKeySpot(block.getState())) {
 			largeKeySpots.add(new BlueprintLocation(offset, block.getFacing()));
-			if (!debugConnections) {
-				block = BlueprintBlock.Air; // Make block into an air one. Could make it a chest...
-			}
+			// With how I've doone this, I want these to be able to be multiple blocks, and in all cases where i use them
+			// these end up being THE spot to place, not an optional spot one can go.
+			// This commented out blob is if it was just an option, where we should clear the block out
+			// and then later may come back and fill it in as a large key representation.
+//			if (!debugConnections) {
+//				block = BlueprintBlock.Air; // Make block into an air one. Could make it a chest...
+//			}
 		} else if (IsLargeKeyDoor(block.getState())) {
 			if (this.largeKeyDoor != null) {
 				AutoDungeons.LOGGER.error("Found multiple large dungeon doors in room while parsing blueprint!");
@@ -179,8 +187,8 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	}
 	
 	@Override
-	public void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, UUID dungeonID) {
-		final BlueprintDungeonRoomPlacer placer = new BlueprintDungeonRoomPlacer(UUID.randomUUID(), dungeonID);
+	public void spawn(LevelAccessor world, BlueprintLocation start, @Nullable BoundingBox bounds, DungeonInstance dungeonInstance, UUID roomID) {
+		final BlueprintDungeonRoomPlacer placer = new BlueprintDungeonRoomPlacer(dungeonInstance, roomID);
 		getBlueprint().spawn(world, start.getPos(), start.getFacing(), bounds, placer);
 	}
 
@@ -319,5 +327,10 @@ public class BlueprintDungeonRoom implements IDungeonRoom, IDungeonLobbyRoom {
 	@Override
 	public Vec3i getStairOffset() {
 		return Vec3i.ZERO;
+	}
+	
+	@Override
+	public @Nullable Component getDisplayName() {
+		return this.displayName;
 	}
 }
