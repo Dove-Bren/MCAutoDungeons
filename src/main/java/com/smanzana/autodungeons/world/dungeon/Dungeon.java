@@ -92,6 +92,16 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		return UniformHeight.of(VerticalAnchor.aboveBottom(45), VerticalAnchor.aboveBottom(75));
 	}
 	
+	public BlockPos getSpawnChunkPos(WorldGenerationContext genContext) {
+		// Be default, center in chunk
+		return new BlockPos(8, 0, 8);
+	}
+	
+	public Direction getSpawnRotation(WorldGenerationContext genContext, Random rand) {
+		// Any random horizontal rotation, by default
+		return Direction.Plane.HORIZONTAL.getRandomDirection(rand);
+	}
+	
 	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start) {
 		return generate(world, height, start, DungeonInstance.Random(this));
 	}

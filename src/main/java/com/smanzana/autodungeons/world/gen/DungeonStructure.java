@@ -135,14 +135,22 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		HeightProvider height = dungeon.getSpawnHeight(genContext);
 		
 		final int y = height.sample(random, genContext);
-		// Center in chunk to try and avoid some 'CanSpawnHere' chunk spillage
-		final int x = (context.chunkPos().x * 16) + 8;
-		final int z = (context.chunkPos().z * 16) + 8;
+		BlockPos innerChunkOffset = dungeon.getSpawnChunkPos(genContext);
+		
+		if (innerChunkOffset == null) {
+			innerChunkOffset = BlockPos.ZERO;
+		} else if (innerChunkOffset.getX() < 0 || innerChunkOffset.getX() >= 16 || innerChunkOffset.getZ() < 0 || innerChunkOffset.getZ() >= 16) {
+			throw new IllegalArgumentException("Dungeon returned offset that is outside chunk boundaries");
+		}
+		
+		final int x = (context.chunkPos().x * 16) + innerChunkOffset.getX();
+		final int z = (context.chunkPos().z * 16) + innerChunkOffset.getZ();
 		
 		final DungeonInstance instance = DungeonInstance.Random(dungeon, MakeRandom(context.chunkPos(), context.seed()));
 		
 		return Optional.of((builder, innerContext) -> {
-			final BlueprintLocation start = new BlueprintLocation(new BlockPos(x, y, z), Direction.Plane.HORIZONTAL.getRandomDirection(random));
+			final Direction startDirection = dungeon.getSpawnRotation(genContext, random);
+			final BlueprintLocation start = new BlueprintLocation(new BlockPos(x, y, z), startDirection);
 			List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor()), context.heightAccessor(), start, instance);
 			
 			for (DungeonRoomInstance inst : instances) {

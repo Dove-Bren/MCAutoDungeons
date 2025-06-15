@@ -361,6 +361,14 @@ public class Blueprint implements IBlueprint {
 		for (int cz = 0; cz <= numChunkZ; cz++) {
 			final int chunkOffsetX = (cx + chunkStartX) * 16;
 			final int chunkOffsetZ = (cz + chunkStartZ) * 16;
+			
+			// individual block pos boundary check is below, but we want to skip this entire chunk of it's entirely
+			// outside bounds (to avoid marking the chunk updated, for example)
+			if (context.bounds != null && !context.bounds.intersects(chunkOffsetX, chunkOffsetZ, chunkOffsetX + 15, chunkOffsetZ + 15)) {
+				continue;
+			}
+			
+			// what x/z ranges within this chunk?
 			final int startX = (cx == 0 ? chunkRemX : 0);
 			final int startZ = (cz == 0 ? chunkRemZ : 0);
 			final int endX = (cx == numChunkX ? (((origin.getX() + adjustedDims.getX()) % 16) + 16) % 16 : 16);

@@ -31,7 +31,7 @@ public class CommandWriteRoom {
 		dispatcher.register(
 				Commands.literal("writeroom")
 					.requires(s -> s.hasPermission(2))
-					.then(Commands.argument("name", StringArgumentType.greedyString())
+					.then(Commands.argument("name", StringArgumentType.string())
 						.then(Commands.argument("displayname", StringArgumentType.word())
 							.then(Commands.argument("weight", IntegerArgumentType.integer(1))
 								.then(Commands.argument("cost", IntegerArgumentType.integer(1))
@@ -99,7 +99,16 @@ public class CommandWriteRoom {
 		});
 		
 		if (foundEntry[0] == null) {
-			context.getSource().sendSuccess(new TextComponent("No entry found, so offsetting to center"), false);
+			// if player is in bounds, use their location (1 below)
+			final BlockPos standPos = player.blockPosition();
+			if (standPos.getX() >= minPos.getX() && standPos.getY() >= minPos.getY() && standPos.getZ() >= minPos.getZ()
+					&& standPos.getX() <= maxPos.getX() && standPos.getY() <= maxPos.getY() && standPos.getZ() <= maxPos.getZ()	
+					) {
+				foundEntry[0] = new BlueprintLocation(standPos.subtract(minPos), player.getDirection());
+				context.getSource().sendSuccess(new TextComponent("Centering on pos below player %s (offset: %s)".formatted(standPos, foundEntry[0])), false);
+			} else {
+				context.getSource().sendSuccess(new TextComponent("No entry found, so offsetting to center"), false);
+			}
 		} else {
 			context.getSource().sendSuccess(new TextComponent("Using entry %s".formatted(foundEntry[0])), false);
 		}
