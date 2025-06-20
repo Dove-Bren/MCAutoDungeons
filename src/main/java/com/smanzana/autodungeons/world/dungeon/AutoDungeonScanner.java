@@ -30,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -207,7 +208,8 @@ public final class AutoDungeonScanner {
 		}
 		
 		protected boolean isBoundary(BlockState state, BlockGetter level, BlockPos pos) {
-			return state.canOcclude() && state.isCollisionShapeFullBlock(level, pos);
+			return (state.canOcclude() && state.isCollisionShapeFullBlock(level, pos))
+					|| state.is(Blocks.STRUCTURE_VOID);
 		}
 		
 		protected boolean isPartition(BlockState state, BlockPos pos) {
