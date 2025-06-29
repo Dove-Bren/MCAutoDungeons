@@ -22,6 +22,27 @@ public class BlueprintLocation {
 		return pos;
 	}
 	
+	public BlueprintLocation withRotation(Direction rotation) {
+		
+		// Dungeon notion of direction is backwards to blueprints:
+		// Dungeon wants facing to be you looking back through the door
+		// Blueprint wants your facing as you go in the door. That's there the 'opposite' comes from.
+		
+		// Blueprint exits are rotated to the entry entry direction (and have their own rotation too).
+		final Direction modDir = IBlueprint.GetModDir(this.facing, rotation);
+		// Door offset and final rotation is what's in exits rotated modDir times
+				
+		Direction doorDir = this.facing;
+		int times = (modDir.get2DDataValue() + 2) % 4;
+		while (times-- > 0) {
+			doorDir = doorDir.getClockWise();
+		}
+		return new BlueprintLocation(
+				IBlueprint.ApplyRotation(pos, modDir),
+				doorDir
+				);
+	}
+	
 	@Override
 	public String toString() {
 		return "(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")[" + facing.name() + "]";

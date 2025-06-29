@@ -5,15 +5,9 @@ import java.util.Random;
 
 import javax.annotation.Nullable;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import com.smanzana.autodungeons.api.item.IBlueprintHolder;
 import com.smanzana.autodungeons.world.blueprints.BlueprintBlock;
@@ -42,9 +36,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public class BlueprintRenderer {
 	
-	private IBlueprint cachedBlueprint = null;
-	private VertexBuffer cachedRenderList = new VertexBuffer();
-	private boolean cachedRenderDirty = true;
+//	private IBlueprint cachedBlueprint = null;
+//	private VertexBuffer cachedRenderList = new VertexBuffer();
+//	private boolean cachedRenderDirty = true;
 	
 	private @Nullable IBlueprint forcedBlueprint = null;
 	
@@ -74,14 +68,13 @@ public class BlueprintRenderer {
 			}
 			
 			if (blueprint != null) {
-				if (cachedBlueprint != blueprint) {
-					cachedBlueprint = blueprint;
-					cachedRenderDirty = true;
-				}
-				
-				if (cachedBlueprint != null) {
+//				if (cachedBlueprint != blueprint) {
+//					cachedBlueprint = blueprint;
+//					cachedRenderDirty = true;
+//				}
+//				
+//				if (cachedBlueprint != null) {
 					final PoseStack matrixStackIn = event.getPoseStack();
-					Matrix4f proj = RenderSystem.getProjectionMatrix();
 					final MultiBufferSource.BufferSource bufferIn = MultiBufferSource.immediate(Tesselator.getInstance().getBuilder());
 					Vec3 center = event.getTarget().getLocation();
 					Direction face = Direction.getNearest((float) (center.x - player.getX()), 0f, (float) (center.z - player.getZ()));
@@ -89,12 +82,17 @@ public class BlueprintRenderer {
 					// Template is saved with some starting rotation. We want to render it such that the entry rotation is {face}.
 					// The preview is with no rotation AKA if it was spawned with the same rotation is was catured with.
 					// To render WITH the desired entry rotation, we have to figure out the diff and render with that.
-					face = IBlueprint.GetModDir(cachedBlueprint.getEntry().getFacing(), face);
+					face = IBlueprint.GetModDir(blueprint.getEntry().getFacing(), face);
 					
-					renderBlueprintPreview(matrixStackIn, proj, bufferIn, blockPos, cachedBlueprint.getPreview(), face, event.getPartialTicks());
+					Vec3 playerPos = mc.gameRenderer.getMainCamera().getPosition();//player.getEyePosition(partialTicks).subtract(0, player.getEyeHeight(), 0);
+					Vec3 offset = new Vec3(blockPos.getX() - playerPos.x,
+							blockPos.getY() - playerPos.y,
+							blockPos.getZ() - playerPos.z);
+					
+					RenderBlueprintPreview(matrixStackIn, bufferIn, offset, blueprint.getPreview(), face);
 					bufferIn.endBatch();
 				}
-			}
+//			}
 		}
 	}
 	
@@ -112,64 +110,61 @@ public class BlueprintRenderer {
 		return ret;
 	}
 	
-	private void renderBlueprintPreview(PoseStack matrixStackIn, Matrix4f projection, MultiBufferSource bufferIn, BlockPos center, BlueprintBlock[][][] preview, Direction rotation, float partialTicks) {
-		Minecraft mc = Minecraft.getInstance();
-		Vec3 playerPos = mc.gameRenderer.getMainCamera().getPosition();//player.getEyePosition(partialTicks).subtract(0, player.getEyeHeight(), 0);
-		Vec3 offset = new Vec3(center.getX() - playerPos.x,
-				center.getY() - playerPos.y,
-				center.getZ() - playerPos.z);
+	public static final void RenderBlueprintPreview(PoseStack matrixStackIn, MultiBufferSource bufferIn, Vec3 offset, BlueprintBlock[][][] preview, Direction rotation) {
 		
-		// Compile drawlist if not present
-		if (cachedRenderDirty) {
-			cachedRenderDirty = false;
-			//cachedRenderList.reset(); Reset by doing new upload
-			
-			final int width = preview.length;
-			final int height = preview[0].length;
-			final int depth = preview[0][0].length;
-			BufferBuilder buffer = new BufferBuilder(4096);
-			
-			buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-			
-			for (int x = 0; x < width; x++)
-			for (int y = 0; y < height; y++)
-			for (int z = 0; z < depth; z++) {
-				final BlueprintBlock block = preview[x][y][z];
-				if (block == null) {
-					continue;
-				}
-				
-				final int xOff = x - (width/2);
-				final int yOff = y - 1;
-				final int zOff = z - (depth/2);
-				
-				BlockState state = block.getSpawnState(Direction.NORTH);
-				
-				if (state == null || state.getBlock() == Blocks.AIR) {
-					continue;
-				}
-				
-				BakedModel model = null;
-				if (state != null) {
-					model = mc.getBlockRenderer().getBlockModel(state);
-				}
-				
-				if (model == null || model == mc.getBlockRenderer().getBlockModelShaper().getModelManager().getMissingModel()) {
-					model = mc.getBlockRenderer().getBlockModel(Blocks.STONE.defaultBlockState());
-				}
-				
-				final int fakeLight = 15728880;
-				PoseStack renderStack = new PoseStack();
-				renderStack.pushPose();
-				renderStack.translate(xOff, yOff, zOff);
-				
-				RenderModel(renderStack, buffer, model, fakeLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .6f);
-				
-				renderStack.popPose();
-			}
-			buffer.end();
-			cachedRenderList.upload(buffer); // Capture what we rendered
-		}
+		Minecraft mc = Minecraft.getInstance();
+		
+//		// Compile drawlist if not present
+//		if (cachedRenderDirty) {
+//			cachedRenderDirty = false;
+//			//cachedRenderList.reset(); Reset by doing new upload
+//			
+//			final int width = preview.length;
+//			final int height = preview[0].length;
+//			final int depth = preview[0][0].length;
+//			BufferBuilder buffer = new BufferBuilder(4096);
+//			
+//			buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+//			
+//			for (int x = 0; x < width; x++)
+//			for (int y = 0; y < height; y++)
+//			for (int z = 0; z < depth; z++) {
+//				final BlueprintBlock block = preview[x][y][z];
+//				if (block == null) {
+//					continue;
+//				}
+//				
+//				final int xOff = x - (width/2);
+//				final int yOff = y - 1;
+//				final int zOff = z - (depth/2);
+//				
+//				BlockState state = block.getSpawnState(Direction.NORTH);
+//				
+//				if (state == null || state.getBlock() == Blocks.AIR) {
+//					continue;
+//				}
+//				
+//				BakedModel model = null;
+//				if (state != null) {
+//					model = mc.getBlockRenderer().getBlockModel(state);
+//				}
+//				
+//				if (model == null || model == mc.getBlockRenderer().getBlockModelShaper().getModelManager().getMissingModel()) {
+//					model = mc.getBlockRenderer().getBlockModel(Blocks.STONE.defaultBlockState());
+//				}
+//				
+//				final int fakeLight = 15728880;
+//				PoseStack renderStack = new PoseStack();
+//				renderStack.pushPose();
+//				renderStack.translate(xOff, yOff, zOff);
+//				
+//				RenderModel(renderStack, buffer, model, fakeLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .6f);
+//				
+//				renderStack.popPose();
+//			}
+//			buffer.end();
+//			cachedRenderList.upload(buffer); // Capture what we rendered
+//		}
 		
 		final float angle;
 		final int rotX;
