@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import com.google.common.collect.ImmutableSet;
 import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.api.block.IExitMarker;
+import com.smanzana.autodungeons.api.block.scan.IRoomBoundary;
 import com.smanzana.autodungeons.api.block.scan.IRoomBridge;
 import com.smanzana.autodungeons.api.block.scan.IRoomPartition;
 import com.smanzana.autodungeons.api.world.IDungeonExitData;
@@ -208,6 +209,12 @@ public final class AutoDungeonScanner {
 		}
 		
 		protected boolean isBoundary(BlockState state, BlockGetter level, BlockPos pos) {
+			if (state.getBlock() instanceof IRoomBoundary boundary) {
+				// let block tell us
+				return boundary.isBoundary(state);
+			}
+			
+			// Default processing
 			return (state.canOcclude() && state.isCollisionShapeFullBlock(level, pos))
 					|| state.is(Blocks.STRUCTURE_VOID);
 		}

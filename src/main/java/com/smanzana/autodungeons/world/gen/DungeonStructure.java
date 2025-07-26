@@ -23,6 +23,7 @@ import net.minecraft.world.level.StructureFeatureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -146,11 +147,17 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		final int x = (context.chunkPos().x * 16) + innerChunkOffset.getX();
 		final int z = (context.chunkPos().z * 16) + innerChunkOffset.getZ();
 		
+		final BlockPos originPos = new BlockPos(x, y, z);
+		
+		if (!context.validBiomeOnTop(Heightmap.Types.WORLD_SURFACE_WG)) {
+			return Optional.empty();
+		}
+		
 		final DungeonInstance instance = DungeonInstance.Random(dungeon, MakeRandom(context.chunkPos(), context.seed()));
 		
 		return Optional.of((builder, innerContext) -> {
 			final Direction startDirection = dungeon.getSpawnRotation(genContext, random);
-			final BlueprintLocation start = new BlueprintLocation(new BlockPos(x, y, z), startDirection);
+			final BlueprintLocation start = new BlueprintLocation(originPos, startDirection);
 			List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor()), context.heightAccessor(), start, instance);
 			
 			for (DungeonRoomInstance inst : instances) {
