@@ -138,6 +138,10 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 //		}
 	}
 	
+	public boolean countsAsDungeon(DungeonRecord record) {
+		return true;
+	}
+	
 	public void clientTick(Level world, Player player) {
 		if (world.getBrightness(LightLayer.SKY, player.blockPosition()) > 0) {
 			return;

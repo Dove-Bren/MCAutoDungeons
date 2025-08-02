@@ -110,7 +110,7 @@ public class DungeonTracker {
 					DungeonRecord record = getDungeon(player);
 					Component dungeonDisplayName = null;
 					Component roomDisplayName = null;
-					if (record != null) {
+					if (record != null && record.structure.getDungeon().countsAsDungeon(record)) {
 						record.structure.getDungeon().clientTick(player.getCommandSenderWorld(), player);
 						dungeonDisplayName = record.structure.getDungeon().getDisplayTitle();
 						if (record.currentRoom != null) {
