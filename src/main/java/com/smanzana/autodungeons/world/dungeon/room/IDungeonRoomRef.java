@@ -2,10 +2,12 @@ package com.smanzana.autodungeons.world.dungeon.room;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
 import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomRegistry.DungeonRoomRecord;
@@ -50,6 +52,16 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 	 * @return
 	 */
 	public @Nullable T getUnchecked();
+	
+	/**
+	 * Give this reference a chance to resolve any randomness needed, and return a possibly-different ref that should be
+	 * used for the duration of this dungeon generation.
+	 * @param rand
+	 * @return
+	 */
+	public default IDungeonRoomRef<T> resolveRandom(Random rand) {
+		return this;
+	}
 	
 	
 	////////////////////////////////////////////////////
@@ -212,6 +224,89 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 	public static class DungeonLobbyRoomRef extends BaseDungeonRoomRef<IDungeonLobbyRoom> {
 		public DungeonLobbyRoomRef(ResourceLocation roomID) {
 			super(roomID);
+		}
+	}
+
+	/**
+	 * Returns a dungeon room that matches the provided tag
+	 * @param <T>
+	 */
+	public static abstract class TagDungeonRoomRef<T extends IDungeonRoom> implements IDungeonRoomRef<T> {
+		private final String tag;
+		
+		public TagDungeonRoomRef(String tag) {
+			this.tag = tag;
+		}
+
+		@Override
+		public boolean isValid() {
+			return !DungeonRoomRegistry.GetInstance().getAllRooms(tag).isEmpty();
+		}
+		
+		@Override
+		public IDungeonRoomRef<T> resolveRandom(Random rand) {
+			@Nullable DungeonRoomRecord raw = DungeonRoomRegistry.GetInstance().getRandomRoom(rand, tag);
+			if (raw != null) {
+				try {
+					return new BaseDungeonRoomRef<T>(raw.room.getRoomID()) {};
+				} catch (ClassCastException e) {
+					;
+				}
+			}
+			
+			// Failure
+			return new BaseDungeonRoomRef<T>(new ResourceLocation(AutoDungeons.MODID, "missing_room")) {};
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public @Nullable T getUnchecked() {
+			@Nullable DungeonRoomRecord raw = DungeonRoomRegistry.GetInstance().getRandomRoom(new Random(), tag);
+			if (raw != null) {
+				try {
+					return (T) raw.room;
+				} catch (ClassCastException e) {
+					;
+				}
+			}
+			return null;
+		}
+		
+		@Override
+		public T get() throws IllegalStateException {
+			@Nullable T val = getUnchecked();
+			if (val == null) {
+				throw new IllegalStateException("Failed to get a room for tag: " + this.tag);
+			}
+			return val;
+		}
+		
+		@Override
+		public int hashCode() {
+			return Objects.hash(this.tag);
+		}
+		
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof TagDungeonRoomRef base && base.tag.equals(tag);
+		}
+	}
+	
+	public static class DungeonRoomTagRef extends TagDungeonRoomRef<IDungeonRoom> {
+		public DungeonRoomTagRef(String roomTag) {
+			super(roomTag);
+		}
+	}
+	
+	public static class DungeonStaircaseRoomTagRef extends TagDungeonRoomRef<IStaircaseRoom> {
+		public DungeonStaircaseRoomTagRef(String roomTag) {
+			super(roomTag);
+		}
+	}
+	
+	public static class DungeonLobbyRoomTagRef extends TagDungeonRoomRef<IDungeonLobbyRoom> {
+		public DungeonLobbyRoomTagRef(String roomTag) {
+			super(roomTag);
 		}
 	}
 }

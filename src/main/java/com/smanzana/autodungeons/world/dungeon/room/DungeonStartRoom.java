@@ -6,29 +6,30 @@ import java.util.UUID;
 
 import com.google.common.collect.Lists;
 import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
+import com.smanzana.autodungeons.world.dungeon.Dungeon.IWorldHeightReader;
 import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 import com.smanzana.autodungeons.world.dungeon.DungeonRoomInstance;
-import com.smanzana.autodungeons.world.dungeon.Dungeon.IWorldHeightReader;
-import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef.DungeonLobbyRoomRef;
-import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef.DungeonRoomRef;
-import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef.DungeonStaircaseRoomRef;
 
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public class DungeonStartRoom {
 	
-	protected final DungeonLobbyRoomRef lobby;
-	protected final DungeonRoomRef entry;
-	protected final DungeonStaircaseRoomRef stairs;
+	protected final IDungeonRoomRef<IDungeonLobbyRoom> lobby;
+	protected final IDungeonRoomRef<IDungeonRoom> entry;
+	protected final IDungeonRoomRef<IStaircaseRoom> stairs;
 	
-	public DungeonStartRoom(DungeonLobbyRoomRef lobby, DungeonRoomRef entry, DungeonStaircaseRoomRef stairs) {
+	public DungeonStartRoom(IDungeonRoomRef<IDungeonLobbyRoom> lobby, IDungeonRoomRef<IDungeonRoom> entry, IDungeonRoomRef<IStaircaseRoom> stairs) {
 		this.lobby = lobby;
 		this.entry = entry;
 		this.stairs = stairs;
 	}
 	
 	public List<DungeonRoomInstance> generateExtraPieces(IWorldHeightReader world, BlueprintLocation start, Random rand, DungeonInstance instance) {
+		final IDungeonRoomRef<IDungeonLobbyRoom> lobby = this.lobby.resolveRandom(rand);
+		final IDungeonRoomRef<IDungeonRoom> entry = this.entry.resolveRandom(rand);
+		final IDungeonRoomRef<IStaircaseRoom> stairs = this.stairs.resolveRandom(rand);
+		
 		// Stairs and entry room
 		BlueprintLocation adj = new BlueprintLocation(start.getPos().offset(lobby.get().getStairOffset()), start.getFacing());
 		return Lists.newArrayList(
@@ -69,7 +70,7 @@ public class DungeonStartRoom {
 		return lobby.getTreasureLocations(start);
 	}
 
-	public DungeonLobbyRoomRef getLobby() {
+	public IDungeonRoomRef<IDungeonLobbyRoom> getLobby() {
 		return lobby;
 	}
 }

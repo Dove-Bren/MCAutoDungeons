@@ -10,22 +10,24 @@ import com.smanzana.autodungeons.api.block.IEntryMarker;
 import com.smanzana.autodungeons.api.block.IExitMarker;
 import com.smanzana.autodungeons.api.block.IHorizontalBlock;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class BlueprintBlock {
 		
@@ -226,6 +228,12 @@ public class BlueprintBlock {
 					Direction cur = placeState.getValue(ChestBlock.FACING);
 					cur = rotate(cur, facing);
 					placeState = placeState.setValue(ChestBlock.FACING, cur);
+				} else if (block instanceof RotatedPillarBlock) {
+					Axis cur = placeState.getValue(RotatedPillarBlock.AXIS);
+					if (cur.isHorizontal()) {
+						cur = cur == Axis.X ? Axis.Z : Axis.X;
+						placeState = placeState.setValue(RotatedPillarBlock.AXIS, cur);
+					}
 				}
 			}
 			

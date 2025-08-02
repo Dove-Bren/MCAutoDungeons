@@ -79,6 +79,8 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 		// Calculate caches
 		{
 			for (IDungeonRoomRef<?> room : getRooms()) {
+				room = room.resolveRandom(rand);
+				
 				if (!room.isValid()) {
 					continue;
 				}
@@ -114,7 +116,7 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 		
 		Path startPath = new Path(new DungeonRoomInstance(start, this.starting.getLobby(), false, false, instance, MakeNewRoomID(context))); // Note: false means starting won't ever have key
 		
-		startPath.generateChildren(context, pathLen + rand.nextInt(pathRand), ending, supportsPuzzle);
+		startPath.generateChildren(context, pathLen + rand.nextInt(pathRand), ending.resolveRandom(rand), supportsPuzzle);
 		
 		addPuzzle(startPath, context);
 		
