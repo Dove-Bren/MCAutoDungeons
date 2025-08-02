@@ -41,35 +41,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureMana
 
 public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfiguration> {
 	
-//	public static final class NostrumDungeonConfig implements IFeatureConfig {
-//		
-////		public static final Codec<EmptyChunkGen> CODEC = RecordCodecBuilder.create(instance -> instance.group( 
-////				RegistryLookupCodec.getLookUpCodec(Registry.BIOME_KEY).forGetter(EmptyChunkGen::getBiomeRegistry),
-////				ResourceLocation.CODEC.xmap(s -> RegistryKey.getOrCreateKey(Registry.BIOME_KEY, s), k -> k.getLocation()).fieldOf("biome").forGetter(EmptyChunkGen::getBiome)
-////			).apply(instance, EmptyChunkGen::new));
-//		
-//		public static Codec<NostrumDungeonConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-//				Codec.INT.optionalFieldOf("dummy", 1).forGetter(NostrumDungeonConfig::getDummy)
-//			).apply(instance, NostrumDungeonConfig::new));
-//
-//		public NostrumDungeonConfig(int dummy) {
-//			;
-//		}
-//		
-//		public int getDummy() {
-//			return 1;
-//		}
-//
-//		public boolean allowedInDimension(RegistryKey<World> dimension) {
-//			return DimensionUtils.IsOverworld(dimension);
-//		}
-//		
-//		public boolean allowedAtPos(IWorld world, BlockPos pos) {
-//			return true;
-//		}
-//		
-//	}
-	
 	protected final Dungeon dungeon;
 	
 	public DungeonStructure(Dungeon dungeon) {
@@ -81,11 +52,6 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		return this.dungeon;
 	}
 	
-//	@Override
-//	public int getSize() {
-//		return 8;
-//	}
-
 	/**
 	 * Generation stage for when to generate the structure. there are 10 stages you can pick from!
 	 * This surface structure stage places the structure before plants and ores are generated.
@@ -168,50 +134,6 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		
 		//this.calculateBoundingBox();
 	}
-	
-//	// What is basically an 'instance' of the struct in MC gen. Doesn't have to do much besides generate logical dungeon and populate children list.
-//	public static class Start extends StructureStart<NoneFeatureConfiguration> {
-//		
-//		private final Dungeon dungeon;
-//		private final DungeonInstance instance;
-//		
-//		//private static final String NBT_INSTNACE = "dungeonInstance";
-//		
-//		public Start(Dungeon dungeon, StructureFeature<NoneFeatureConfiguration> parent, ChunkPos pos, int i3, long l1) {
-//			super(parent, pos, i3, l1);
-//			this.dungeon = dungeon;
-//			this.instance = DungeonInstance.Random(dungeon, MakeRandom(pos, l1));
-//		}
-//
-//		@Override
-//		public void /*init*/ generatePieces(RegistryAccess registries, ChunkGenerator generator, StructureManager templateManagerIn, ChunkPos pos, Biome biomeIn, NoneFeatureConfiguration config, LevelHeightAccessor height) {
-//			// Pick random Y between 30 and 60 to start
-//			final int y = this.random.nextInt(30) + 30;
-//			// Center in chunk to try and avoid some 'CanSpawnHere' chunk spillage
-//			final int x = (pos.x * 16) + 8;
-//			final int z = (pos.z * 16) + 8;
-//			
-//			final BlueprintLocation start = new BlueprintLocation(new BlockPos(x, y, z), Direction.Plane.HORIZONTAL.getRandomDirection(this.random));
-//			List<DungeonRoomInstance> instances = this.dungeon.generate((type, cx, cz) -> generator.getBaseHeight(cx, cz, type, height), start, this.instance);
-//			
-//			for (DungeonRoomInstance instance : instances) {
-//				//pieces.add(new DungeonPiece(instance));
-//				this.addPiece(new DungeonPiece(instance));
-//			}
-//			
-//			//this.calculateBoundingBox();
-//		}
-//		
-//		// In 1.16, I can override this but can't override a READ anywhere that is effective.
-//		// So there's no way for a deserialized start to know any extra info.
-////		@Override
-////		public CompoundNBT write(int chunkX, int chunkZ) {
-////			CompoundNBT base = super.write(chunkX, chunkZ);
-////			base.put(NBT_INSTNACE, this.instance.toNBT());
-////			// Don't need to write actual dungeon reference
-////			return base;
-////		}
-//	}
 	
 	public static class DungeonPiece extends StructurePiece {
 		

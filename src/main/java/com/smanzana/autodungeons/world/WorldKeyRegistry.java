@@ -51,6 +51,7 @@ public class WorldKeyRegistry extends SavedData implements IWorldKeyRegistry {
 	}
 	
 	public void loadFromNBT(CompoundTag nbt) {
+		this.keys.clear();
 		ListTag list = nbt.getList(NBT_LIST, Tag.TAG_COMPOUND);
 		for (int i = 0; i < list.size(); i++) {
 			CompoundTag tag = list.getCompound(i);

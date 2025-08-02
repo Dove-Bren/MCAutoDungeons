@@ -11,6 +11,7 @@ import com.smanzana.autodungeons.world.blueprints.BlueprintLocation;
 import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoom;
 import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -139,6 +140,10 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 	
 	public void clientTick(Level world, Player player) {
 		if (world.getBrightness(LightLayer.SKY, player.blockPosition()) > 0) {
+			return;
+		}
+		
+		if (Minecraft.getInstance().isPaused()) {
 			return;
 		}
 		

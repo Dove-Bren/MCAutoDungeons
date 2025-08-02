@@ -40,8 +40,8 @@ public class AutoDungeons implements AutoDungeonAPI
 		instance = this;
 		AutoDungeonAPI.SupplyInstance(this);
 		
-		proxy = DistExecutor.safeRunForDist(() -> ClientProxy::new, () -> CommonProxy::new);
-		dungeonTracker = DistExecutor.safeRunForDist(() -> DungeonTracker.Client::new, () -> DungeonTracker::new);;
+		proxy = DistExecutor.unsafeRunForDist(() -> ClientProxy::new, () -> CommonProxy::new);
+		dungeonTracker = DistExecutor.unsafeRunForDist(() -> DungeonTracker.Client::new, () -> DungeonTracker::new);;
 
 		MinecraftForge.EVENT_BUS.register(this);
 	}
