@@ -17,7 +17,7 @@ public class EntryBlockEntity extends BlockEntity {
 	private DungeonEntryData data;
 
 	public EntryBlockEntity(BlockPos pos, BlockState state) {
-		super(BuiltinBlockEntities.entryBlock, pos, state);
+		super(BuiltinBlockEntities.entryBlock.get(), pos, state);
 		data = DungeonEntryData.EMPTY;
 	}
 	
@@ -76,7 +76,7 @@ public class EntryBlockEntity extends BlockEntity {
 		DungeonEntryData data = new DungeonEntryData(entryState);
 		additional.put(NBT_ENTRYDATA_TAG, data.toNBT());
 		
-		return NetUtils.ForgeBlockEntityTag(BuiltinBlockEntities.entryBlock, additional);
+		return NetUtils.ForgeBlockEntityTag(BuiltinBlockEntities.entryBlock.get(), additional);
 	}
 
 }

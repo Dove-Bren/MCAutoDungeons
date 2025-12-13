@@ -2,6 +2,8 @@ package com.smanzana.autodungeons.init;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.smanzana.autodungeons.AutoDungeons;
+import com.smanzana.autodungeons.block.BuiltinBlocks;
+import com.smanzana.autodungeons.block.entity.BuiltinBlockEntities;
 import com.smanzana.autodungeons.command.CommandReadRoom;
 import com.smanzana.autodungeons.command.CommandSpawnDungeon;
 import com.smanzana.autodungeons.command.CommandWriteDungeon;
@@ -17,6 +19,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 /**
  * Common (client and server) handler for MOD bus events.
@@ -26,6 +29,13 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
  */
 @Mod.EventBusSubscriber(modid = AutoDungeons.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModInit {
+	
+	public static final void addRegistries(FMLJavaModLoadingContext context) {
+		final var bus = context.getModEventBus();
+		BuiltinBlocks.BLOCKS.register(bus);
+		BuiltinBlocks.ITEMS.register(bus);
+		BuiltinBlockEntities.REGISTER.register(bus);
+	}
 
 	@SubscribeEvent
 	public static void commonSetup(FMLCommonSetupEvent event) {

@@ -5,6 +5,7 @@ import org.apache.logging.log4j.Logger;
 
 import com.smanzana.autodungeons.api.AutoDungeonAPI;
 import com.smanzana.autodungeons.api.world.IWorldKeyRegistry;
+import com.smanzana.autodungeons.init.ModInit;
 import com.smanzana.autodungeons.listener.DungeonTracker;
 import com.smanzana.autodungeons.proxy.ClientProxy;
 import com.smanzana.autodungeons.proxy.CommonProxy;
@@ -17,6 +18,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 // The value here should match an entry in the META-INF/mods.toml file
 @Mod(AutoDungeons.MODID)
@@ -44,6 +46,8 @@ public class AutoDungeons implements AutoDungeonAPI
 		dungeonTracker = DistExecutor.unsafeRunForDist(() -> DungeonTracker.Client::new, () -> DungeonTracker::new);;
 
 		MinecraftForge.EVENT_BUS.register(this);
+		
+		ModInit.addRegistries(FMLJavaModLoadingContext.get());
 	}
 	
 	public static CommonProxy GetProxy() {

@@ -144,8 +144,8 @@ public final class AutoDungeonScanner {
 		protected BlueprintBlock wrapExit(BlockState wrappedState, @Nullable CompoundTag blockEntData, Direction facing, int otherRoomID) {
 			final String otherRoomTag = makeRoomName(context, otherRoomID);
 			final DungeonExitData data = new DungeonExitData(otherRoomTag, 0, wrappedState, blockEntData);
-			BlockState exitState = BuiltinBlocks.exitBlock.defaultBlockState().setValue(DirectionalPlaceholderBlock.FACING, facing);
-			return BlueprintBlock.getBlueprintBlock(exitState, BuiltinBlocks.exitBlock.forgeExitWrapperData(data));
+			BlockState exitState = BuiltinBlocks.exitBlock.get().defaultBlockState().setValue(DirectionalPlaceholderBlock.FACING, facing);
+			return BlueprintBlock.getBlueprintBlock(exitState, BuiltinBlocks.exitBlock.get().forgeExitWrapperData(data));
 		}
 		
 		protected boolean shouldWrapInExit(BlockGetter level, BlockPos worldPos, BlockState state, @Nullable BlockEntity ent) {

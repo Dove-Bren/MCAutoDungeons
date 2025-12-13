@@ -33,7 +33,7 @@ public class ClientInit {
 	}
 	
 	private static final void registerBlockRenderLayer() {
-		ItemBlockRenderTypes.setRenderLayer(BuiltinBlocks.entryBlock, RenderType.cutout());
-		ItemBlockRenderTypes.setRenderLayer(BuiltinBlocks.exitBlock, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(BuiltinBlocks.entryBlock.get(), RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(BuiltinBlocks.exitBlock.get(), RenderType.cutout());
 	}
 }

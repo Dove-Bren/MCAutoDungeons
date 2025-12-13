@@ -20,7 +20,7 @@ public class ExitBlockEntity extends BlockEntity {
 	private DungeonExitData data;
 
 	public ExitBlockEntity(BlockPos pos, BlockState state) {
-		super(BuiltinBlockEntities.exitBlock, pos, state);
+		super(BuiltinBlockEntities.exitBlock.get(), pos, state);
 		data = DungeonExitData.EMPTY;
 	}
 	
@@ -80,7 +80,7 @@ public class ExitBlockEntity extends BlockEntity {
 		CompoundTag additional = new CompoundTag();
 		additional.put(NBT_EXITDATA_TAG, data.toNBT());
 		
-		return NetUtils.ForgeBlockEntityTag(BuiltinBlockEntities.exitBlock, additional);
+		return NetUtils.ForgeBlockEntityTag(BuiltinBlockEntities.exitBlock.get(), additional);
 	}
 
 }
