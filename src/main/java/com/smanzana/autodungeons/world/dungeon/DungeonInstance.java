@@ -1,7 +1,6 @@
 package com.smanzana.autodungeons.world.dungeon;
 
 import java.util.Objects;
-import java.util.Random;
 import java.util.UUID;
 
 import com.smanzana.autodungeons.util.NetUtils;
@@ -10,6 +9,7 @@ import com.smanzana.autodungeons.world.WorldKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 
 public class DungeonInstance {
 	private final ResourceLocation dungeonID;
@@ -35,7 +35,7 @@ public class DungeonInstance {
 				new WorldKey(NetUtils.CombineUUIDs(instanceID, keyBaseID)));
 	}
 	
-	protected DungeonInstance(Dungeon dungeon, UUID instanceID, Random rand) {
+	protected DungeonInstance(Dungeon dungeon, UUID instanceID, RandomSource rand) {
 		this(dungeon, instanceID, NetUtils.CombineUUIDs(instanceID, NetUtils.RandomUUID(rand)));
 	}
 	
@@ -59,7 +59,7 @@ public class DungeonInstance {
 		return new DungeonInstance(dungeon, UUID.randomUUID(), UUID.randomUUID());
 	}
 	
-	public static DungeonInstance Random(Dungeon dungeon, Random rand) {
+	public static DungeonInstance Random(Dungeon dungeon, RandomSource rand) {
 		return new DungeonInstance(dungeon, NetUtils.RandomUUID(rand), rand);
 	}
 	
@@ -74,7 +74,7 @@ public class DungeonInstance {
 	
 	public static DungeonInstance FromNBT(Tag nbt) {
 		CompoundTag tag = (CompoundTag) nbt;
-		ResourceLocation loc = new ResourceLocation(tag.getString(NBT_DUNGEON_ID));
+		ResourceLocation loc = ResourceLocation.parse(tag.getString(NBT_DUNGEON_ID));
 		UUID id = tag.getUUID(NBT_INSTANCE_ID);
 		WorldKey smallKey = WorldKey.fromNBT(tag.getCompound(NBT_SMALL_KEY));
 		WorldKey largeKey = WorldKey.fromNBT(tag.getCompound(NBT_LARGE_KEY));

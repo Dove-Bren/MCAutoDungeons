@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.ConfiguredStructureFeature;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
@@ -271,7 +271,7 @@ public class WorldUtil {
 	 * 					 AKA check one giant bounding box for the whole structure instead of checking if the position is actually in a structure piece.
 	 * @return
 	 */
-	public static final boolean IsInStructure(ServerLevel world, BlockPos pos, ConfiguredStructureFeature<?, ?> structure) {
+	public static final boolean IsInStructure(ServerLevel world, BlockPos pos, Structure structure) {
 		return GetContainingStructure(world, pos, structure).isValid();
 	}
 	
@@ -284,12 +284,12 @@ public class WorldUtil {
 	 * 					 AKA check one giant bounding box for the whole structure instead of checking if the position is actually in a structure piece.
 	 * @return
 	 */
-	public static final @Nonnull StructureStart GetContainingStructure(ServerLevel world, BlockPos pos, ConfiguredStructureFeature<?, ?> structure) {
-		return world.structureFeatureManager().getStructureWithPieceAt(pos, structure);
+	public static final @Nonnull StructureStart GetContainingStructure(ServerLevel world, BlockPos pos, Structure structure) {
+		return world.structureManager().getStructureAt(pos, structure);
 	}
 	
-	public static final @Nullable StructurePiece GetContainingStructurePiece(ServerLevel world, BlockPos pos, ConfiguredStructureFeature<?, ?> structure) {
-		return world.structureFeatureManager().startsForFeature(SectionPos.of(pos), structure).stream().filter((start) -> {
+	public static final @Nullable StructurePiece GetContainingStructurePiece(ServerLevel world, BlockPos pos, Structure structure) {
+		return world.structureManager().startsForStructure(SectionPos.of(pos), structure).stream().filter((start) -> {
 	         return start.getBoundingBox().isInside(pos);
 	      }).flatMap(start -> start.getPieces().stream()).filter(piece -> piece.getBoundingBox().isInside(pos))
 				.findFirst().orElse(null);

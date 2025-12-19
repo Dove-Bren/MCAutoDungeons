@@ -2,7 +2,6 @@ package com.smanzana.autodungeons.world.dungeon.room;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -14,6 +13,7 @@ import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomRegistry.DungeonR
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -59,7 +59,7 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 	 * @param rand
 	 * @return
 	 */
-	public default IDungeonRoomRef<T> resolveRandom(Random rand) {
+	public default IDungeonRoomRef<T> resolveRandom(RandomSource rand) {
 		return this;
 	}
 	
@@ -244,7 +244,7 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 		}
 		
 		@Override
-		public IDungeonRoomRef<T> resolveRandom(Random rand) {
+		public IDungeonRoomRef<T> resolveRandom(RandomSource rand) {
 			@Nullable DungeonRoomRecord raw = DungeonRoomRegistry.GetInstance().getRandomRoom(rand, tag);
 			if (raw != null) {
 				try {
@@ -255,13 +255,13 @@ public interface IDungeonRoomRef<T extends IDungeonRoom> extends IDungeonRoom {
 			}
 			
 			// Failure
-			return new BaseDungeonRoomRef<T>(new ResourceLocation(AutoDungeons.MODID, "missing_room")) {};
+			return new BaseDungeonRoomRef<T>(ResourceLocation.fromNamespaceAndPath(AutoDungeons.MODID, "missing_room")) {};
 		}
 
 		@SuppressWarnings("unchecked")
 		@Override
 		public @Nullable T getUnchecked() {
-			@Nullable DungeonRoomRecord raw = DungeonRoomRegistry.GetInstance().getRandomRoom(new Random(), tag);
+			@Nullable DungeonRoomRecord raw = DungeonRoomRegistry.GetInstance().getRandomRoom(RandomSource.create(), tag);
 			if (raw != null) {
 				try {
 					return (T) raw.room;

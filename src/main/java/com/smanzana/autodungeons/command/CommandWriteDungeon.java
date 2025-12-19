@@ -18,7 +18,7 @@ import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -59,7 +59,7 @@ public class CommandWriteDungeon {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative()) {
-			context.getSource().sendSuccess(new TextComponent("This command must be run as a creative player"), true);
+			context.getSource().sendSuccess(Component.literal("This command must be run as a creative player"), true);
 			return 1;
 		}
 		
@@ -68,26 +68,26 @@ public class CommandWriteDungeon {
 		MinecraftForge.EVENT_BUS.post(event);
 		
 		if (event.getSelection() == null) {
-			context.getSource().sendFailure(new TextComponent("No selected position was obtained by any providing mods"));
+			context.getSource().sendFailure(Component.literal("No selected position was obtained by any providing mods"));
 			//return 1;
 			event.setSelection(player.blockPosition());
 		}
 		
 		final BlockPos start = event.getSelection();
 		
-		context.getSource().sendSuccess(new TextComponent("Starting scan from %s".formatted(start)), false);
+		context.getSource().sendSuccess(Component.literal("Starting scan from %s".formatted(start)), false);
 		
 		final List<ScannedRoomRecord> rooms = AutoDungeonScanner.ScanDungeon(player.level, start, name, displayname);
 		int successCount = 0;
 		for (var room : rooms) {
 			if (!DungeonRoomLoader.instance().writeRoomAsFile(room.blueprint(), room.roomName(), room.displayName(), weight, cost, Lists.newArrayList(room.roomTag()))) {
-				context.getSource().sendFailure(new TextComponent("An error was encountered while writing room %s".formatted(room.roomName())));
+				context.getSource().sendFailure(Component.literal("An error was encountered while writing room %s".formatted(room.roomName())));
 				break;
 			}
 			successCount++;
 		}
 		
-		context.getSource().sendSuccess(new TextComponent("Discovered and wrote %d out of %d rooms".formatted(successCount, rooms.size())), true);
+		context.getSource().sendSuccess(Component.literal("Discovered and wrote %d out of %d rooms".formatted(successCount, rooms.size())), true);
 		
 		return 0;
 	}

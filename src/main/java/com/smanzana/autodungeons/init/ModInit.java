@@ -9,7 +9,9 @@ import com.smanzana.autodungeons.command.CommandSpawnDungeon;
 import com.smanzana.autodungeons.command.CommandWriteDungeon;
 import com.smanzana.autodungeons.command.CommandWriteRoom;
 import com.smanzana.autodungeons.network.NetworkHandler;
+import com.smanzana.autodungeons.world.dungeon.TestDungeon;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomLoader.BlueprintReloadListener;
+import com.smanzana.autodungeons.world.gen.DungeonStructures;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraftforge.common.MinecraftForge;
@@ -35,6 +37,10 @@ public class ModInit {
 		BuiltinBlocks.BLOCKS.register(bus);
 		BuiltinBlocks.ITEMS.register(bus);
 		BuiltinBlockEntities.REGISTER.register(bus);
+		//DungeonStructures.TYPES.register(bus);
+		DungeonStructures.PIECES.register(bus);
+		
+		TestDungeon.DUNGEONS.register(bus);
 	}
 
 	@SubscribeEvent

@@ -14,12 +14,11 @@ import com.smanzana.autodungeons.world.gen.DungeonStructure;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.LogicalSidedProvider;
 import net.minecraftforge.event.TickEvent;
@@ -110,9 +109,9 @@ public class DungeonTracker {
 					DungeonRecord record = getDungeon(player);
 					Component dungeonDisplayName = null;
 					Component roomDisplayName = null;
-					if (record != null && record.structure.getDungeon().countsAsDungeon(record)) {
-						record.structure.getDungeon().clientTick(player.getCommandSenderWorld(), player);
-						dungeonDisplayName = record.structure.getDungeon().getDisplayTitle();
+					if (record != null && record.dungeon.countsAsDungeon(record)) {
+						record.dungeon.clientTick(player.getCommandSenderWorld(), player);
+						dungeonDisplayName = record.dungeon.getDisplayTitle();
 						if (record.currentRoom != null) {
 							roomDisplayName = record.currentRoom.getRoomTemplate().getDisplayName();
 						}
@@ -132,7 +131,7 @@ public class DungeonTracker {
 						} else {
 							// just room title changed, so don't show title
 							mc.gui.setSubtitle(lastRoomTitle);
-							mc.gui.setTitle(TextComponent.EMPTY);
+							mc.gui.setTitle(Component.empty());
 						}
 						
 					}
@@ -141,23 +140,23 @@ public class DungeonTracker {
 		}
 		
 		@SubscribeEvent
-		public void onFogDensityCheck(EntityViewRenderEvent.RenderFogEvent event) {
+		public void onFogDensityCheck(ViewportEvent.RenderFog event) {
 			Player player = AutoDungeons.GetProxy().getPlayer();
 			if (player != null) {
 				DungeonRecord record = getDungeon(player);
 				if (record != null) {
-					record.structure.getDungeon().setClientFogDensity(player.level, player, event);
+					record.dungeon.setClientFogDensity(player.level, player, event);
 				}
 			}
 		}
 		
 		@SubscribeEvent
-		public void onFogColorCheck(EntityViewRenderEvent.FogColors event) {
+		public void onFogColorCheck(ViewportEvent.ComputeFogColor event) {
 			Player player = AutoDungeons.GetProxy().getPlayer();
 			if (player != null) {
 				DungeonRecord record = getDungeon(player);
 				if (record != null) {
-					record.structure.getDungeon().setClientFogColor(player.level, player, event);
+					record.dungeon.setClientFogColor(player.level, player, event);
 				}
 			}
 		}

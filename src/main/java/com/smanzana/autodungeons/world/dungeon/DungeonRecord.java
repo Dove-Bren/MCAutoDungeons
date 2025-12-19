@@ -5,21 +5,17 @@ import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import com.smanzana.autodungeons.world.gen.DungeonStructure;
-
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.Registry;
 
 public final class DungeonRecord {
-	public final @Nonnull DungeonStructure structure;
+	public final @Nonnull Dungeon dungeon;
 	public final @Nonnull DungeonInstance instance;
 	public final DungeonRoomInstance currentRoom;
 //	public final List<DungeonRoomInstance> rooms;
 	
-	public DungeonRecord(DungeonStructure structure, DungeonInstance instance, DungeonRoomInstance currentRoom) {
-		this.structure = structure;
+	public DungeonRecord(Dungeon dungeon, DungeonInstance instance, DungeonRoomInstance currentRoom) {
+		this.dungeon = dungeon;
 		this.instance = instance;
 		this.currentRoom = currentRoom;
 //		this.rooms = new ArrayList<>(rooms);
@@ -27,7 +23,7 @@ public final class DungeonRecord {
 	
 	@Override
 	public int hashCode() {
-		return Objects.hash(this.structure, this.instance, this.currentRoom);
+		return Objects.hash(this.dungeon, this.instance, this.currentRoom);
 	}
 	
 	@Override
@@ -35,7 +31,7 @@ public final class DungeonRecord {
 		if (o instanceof DungeonRecord) {
 			DungeonRecord other = (DungeonRecord) o;
 			return other.instance.equals(instance)
-					&& structure.equals(other.structure)
+					&& dungeon.equals(other.dungeon)
 					&& Objects.equals(this.currentRoom, other.currentRoom)
 					//&& rooms.equals(other.rooms)
 					;
@@ -43,14 +39,14 @@ public final class DungeonRecord {
 		return false;
 	}
 
-	private static final String NBT_STRUCTURE = "structure";
+	private static final String NBT_DUNGEON = "dungeon";
 	private static final String NBT_INSTANCE = "instance";
 	//private static final String NBT_ROOMS = "rooms";
 	private static final String NBT_CURRENT_ROOM = "current_room";
 	
 	public CompoundTag toNBT() {
 		CompoundTag tag = new CompoundTag();
-		tag.putString(NBT_STRUCTURE, structure.getRegistryName().toString());
+		tag.putString(NBT_DUNGEON, dungeon.getRegistryName().toString());
 		tag.put(NBT_INSTANCE, instance.toNBT());
 		//tag.put(NBT_ROOMS, NetUtils.ToNBT(rooms, (r) -> r.toNBT(null)));
 		tag.put(NBT_CURRENT_ROOM, currentRoom.toNBT(null));
@@ -58,15 +54,19 @@ public final class DungeonRecord {
 	}
 	
 	public static final DungeonRecord FromNBT(CompoundTag nbt) {
-		
+		final ResourceLocation dungeonID = ResourceLocation.parse(nbt.getString(NBT_DUNGEON));
+		final @Nullable Dungeon dungeon = DungeonRegistry.Get(dungeonID);
+		if (dungeon == null) {
+			throw new RuntimeException("Failed to look up structure with key " + dungeonID);
+		}
+
 		final @Nullable DungeonInstance instance = DungeonInstance.FromNBT(nbt.get(NBT_INSTANCE));
-		@SuppressWarnings("deprecation")
-		final DungeonStructure structure = (DungeonStructure) Registry.STRUCTURE_FEATURE.getOptional(
-				ResourceKey.create(Registry.STRUCTURE_FEATURE_REGISTRY, new ResourceLocation(nbt.getString(NBT_STRUCTURE))))
-				.orElseThrow(() -> new RuntimeException("Failed to look up structure with key " + nbt.getString(NBT_STRUCTURE)));
-		//final List<DungeonRoomInstance> rooms = NetUtils.FromNBT(new ArrayList<DungeonRoomInstance>(), (ListNBT) nbt.get(NBT_ROOMS), (tag) -> DungeonRoomInstance.fromNBT((CompoundNBT) tag));
+		if (instance == null) {
+			throw new RuntimeException("Failed to parse dungeon instance");
+		}
+		
 		final DungeonRoomInstance room = DungeonRoomInstance.fromNBT(nbt.getCompound(NBT_CURRENT_ROOM));
 		
-		return new DungeonRecord(structure, instance, room);
+		return new DungeonRecord(dungeon, instance, room);
 	}
 }

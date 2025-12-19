@@ -17,7 +17,7 @@ public abstract class DirectionalPlaceholderBlock extends HorizontalDirectionalB
 	public DirectionalPlaceholderBlock() {
 		super(Block.Properties.of(Material.ICE)
 				.strength(-1.0F, 3600000.8F)
-				.noDrops()
+				//.noDrops()
 				.noOcclusion()
 				);
 	}

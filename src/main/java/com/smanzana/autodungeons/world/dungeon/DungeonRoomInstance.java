@@ -169,7 +169,7 @@ public class DungeonRoomInstance {
 	
 	public static DungeonRoomInstance fromNBT(CompoundTag tag) {
 		final BlueprintLocation entry = BlueprintLocation.fromNBT(tag.getCompound(NBT_ENTRY));
-		final ResourceLocation templateID = new ResourceLocation(tag.getString(NBT_TEMPLATE));
+		final ResourceLocation templateID = ResourceLocation.parse(tag.getString(NBT_TEMPLATE));
 		final DungeonRoomRecord record = DungeonRoomRegistry.GetInstance().getRegisteredRoom(templateID);
 		final boolean hasKey = tag.getBoolean(NBT_HASKEY);
 		final boolean hasLargeDoor = tag.getBoolean(NBT_HASDOOR);

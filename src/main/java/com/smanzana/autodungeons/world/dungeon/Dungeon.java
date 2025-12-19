@@ -2,7 +2,6 @@ package com.smanzana.autodungeons.world.dungeon;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.UUID;
 
 import com.smanzana.autodungeons.util.ColorUtil;
@@ -16,9 +15,9 @@ import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -31,11 +30,11 @@ import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.client.event.EntityViewRenderEvent;
-import net.minecraftforge.client.event.EntityViewRenderEvent.RenderFogEvent;
-import net.minecraftforge.registries.ForgeRegistryEntry;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.ViewportEvent.RenderFog;
 
-public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
+public abstract class Dungeon {
 	
 	protected final Dungeon self;
 	
@@ -46,8 +45,12 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 	public Dungeon() {
 		this.self = this;
 		this.color = 0x80602080;
-		this.lootTable = new ResourceLocation("minecraft:chests/simple_dungeon");
-		this.title = TextComponent.EMPTY;
+		this.lootTable = ResourceLocation.fromNamespaceAndPath("minecraft", "chests/simple_dungeon");
+		this.title = Component.empty();
+	}
+	
+	public ResourceLocation getRegistryName() {
+		return DungeonRegistry.GetForgeRegistry().getKey(this);
 	}
 	
 	@Deprecated
@@ -98,25 +101,25 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		return new BlockPos(8, 0, 8);
 	}
 	
-	public Direction getSpawnRotation(WorldGenerationContext genContext, Random rand) {
+	public Direction getSpawnRotation(GenerationContext genContext, RandomSource rand) {
 		// Any random horizontal rotation, by default
 		return Direction.Plane.HORIZONTAL.getRandomDirection(rand);
 	}
 	
-	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start) {
-		return generate(world, height, start, DungeonInstance.Random(this));
+	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, RandomSource random) {
+		return generate(world, height, start, DungeonInstance.Random(this, random), random);
 	}
 	
 	// Generates a dungeon, and returns a list of all the instances that were generated.
 	// These can be used to spawn the dungeon in the world.
-	public abstract List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance);
+	public abstract List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance, RandomSource random);
 	
 	// Generates and then spawns a dungeon in the world immediately.
 	// This doesn't do the normal structure spawning that works well on background threads
 	// and instead does a blocking generate + block spawning.
-	public void spawn(LevelAccessor world, BlueprintLocation start) {
+	public void spawn(LevelAccessor world, BlueprintLocation start, RandomSource random) {
 		DungeonInstance dungeon = new DungeonInstance(this, UUID.randomUUID(), UUID.randomUUID());
-		List<DungeonRoomInstance> dungeonInstances = generate((type, x, z) -> world.getHeight(type, x, z), world, start, dungeon);
+		List<DungeonRoomInstance> dungeonInstances = generate((type, x, z) -> world.getHeight(type, x, z), world, start, dungeon, random);
 		
 		// Iterate and spawn instances
 		// TODO I used to make sure to spawn the 'end room' last so it didn't get stomped.
@@ -154,7 +157,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		spawnDungeonParticles(world, player);
 	}
 	
-	public void setClientFogDensity(Level world, Player player, RenderFogEvent event) {
+	public void setClientFogDensity(Level world, Player player, RenderFog event) {
 		final int worldLight = world.getBrightness(LightLayer.SKY, player.blockPosition());
 		if (worldLight > 4) {
 			return;
@@ -205,7 +208,7 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 		}
 	}
 	
-	public void setClientFogColor(Level world, Player player, EntityViewRenderEvent.FogColors event) {
+	public void setClientFogColor(Level world, Player player, ViewportEvent.ComputeFogColor event) {
 		final int worldLight = world.getBrightness(LightLayer.SKY, player.blockPosition());
 		if (worldLight > 4) {
 			return;
@@ -226,11 +229,11 @@ public abstract class Dungeon extends ForgeRegistryEntry<Dungeon> {
 	protected static class DungeonGenerationContext {
 		public final Dungeon dungeon;
 		public final List<BoundingBox> boundingBoxes;
-		public final Random rand;
+		public final RandomSource rand;
 		public final DungeonInstance instance;
 		public final LevelHeightAccessor levelheight;
 		
-		public DungeonGenerationContext(Dungeon dungeon, Random rand, DungeonInstance instance, LevelHeightAccessor levelheight) {
+		public DungeonGenerationContext(Dungeon dungeon, RandomSource rand, DungeonInstance instance, LevelHeightAccessor levelheight) {
 			this.dungeon = dungeon;
 			this.rand = rand;
 			this.boundingBoxes = new ArrayList<>(32);

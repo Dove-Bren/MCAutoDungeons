@@ -21,13 +21,13 @@ import net.minecraftforge.registries.RegistryBuilder;
 @Mod.EventBusSubscriber(modid = AutoDungeons.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class DungeonRegistry {
 
-	public static final ResourceKey<Registry<Dungeon>> KEY_REG_DUNGEON_TYPES = ResourceKey.createRegistryKey(new ResourceLocation(AutoDungeons.MODID, "dungeon_type"));
+	public static final ResourceKey<Registry<Dungeon>> KEY_REG_DUNGEON_TYPES = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(AutoDungeons.MODID, "dungeon_type"));
 	
 	private static Supplier<IForgeRegistry<Dungeon>> REGISTRY;
 	
 	@SubscribeEvent
 	public static void createRegistry(NewRegistryEvent event) {
-		REGISTRY = event.create(new RegistryBuilder<Dungeon>().setName(KEY_REG_DUNGEON_TYPES.location()).setType(Dungeon.class).setMaxID(Integer.MAX_VALUE - 1)
+		REGISTRY = event.create(new RegistryBuilder<Dungeon>().setName(KEY_REG_DUNGEON_TYPES.location()).setMaxID(Integer.MAX_VALUE - 1)
 			.disableSaving());
 	}
 	

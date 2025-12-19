@@ -3,24 +3,37 @@ package com.smanzana.autodungeons.util;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
+import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public class NetUtils {
 
@@ -39,7 +52,7 @@ public class NetUtils {
 	protected static final DataResult<Vec3> Vector3dUnpack(List<Double> values) {
 		if (values == null || values.size() != 3) {
 			final int count = (values == null ? 0 : values.size());
-			return DataResult.error("Require 3 doubles for vector, but only saw " + count);
+			return DataResult.error(() -> "Require 3 doubles for vector, but only saw " + count);
 		}
 		
 		return DataResult.success(new Vec3(values.get(0), values.get(1), values.get(2)));
@@ -117,6 +130,47 @@ public class NetUtils {
 				rand.nextLong()
 				);
 	}
+	
+	/**
+	 * Weaker version of {@link UUID#randomUUID()} that uses the provided random number provider
+	 * instead of a default cryptographically-secure one.
+	 * @param rand
+	 * @return
+	 */
+	public static final UUID RandomUUID(RandomSource rand) {
+		return new UUID(
+				rand.nextLong(),
+				rand.nextLong()
+				);
+	}
+	
+	public static final BlockState readBlockState(HolderGetter<Block> getter, CompoundTag tag) {
+		return NbtUtils.readBlockState(getter, tag);
+	}
+	
+	public static final BlockState readBlockState(Level level, CompoundTag tag) {
+		return readBlockState(level.holderLookup(Registries.BLOCK), tag);
+	}
+	
+	public static final BlockState readBlockState(CompoundTag tag) {
+		return readBlockState(ForgeBlockGetter.get(), tag);
+	}
+	
+	private static final Supplier<HolderGetter<Block>> ForgeBlockGetter = Suppliers.memoize(() -> new HolderGetter<Block>() {
+
+		@Override
+		public Optional<Holder.Reference<Block>> get(ResourceKey<Block> key) {
+			return ForgeRegistries.BLOCKS.getDelegate(key);
+		}
+
+		@Override
+		public Optional<HolderSet.Named<Block>> get(TagKey<Block> tag) {
+			// We know NbtUtils doesn't actually use this, and it's not trivial to get it, so... just don't.
+			throw new RuntimeException("Not implemented!");
+			//return Optional.empty();
+		}
+		
+	});
 	
 	public static <T extends BlockEntity> CompoundTag ForgeBlockEntityTag(BlockEntityType<T> type, CompoundTag additionalData) {
 		// This hardcodes assumptions about how block entities are serialized to NBT

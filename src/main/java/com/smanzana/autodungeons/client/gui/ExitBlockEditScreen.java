@@ -11,24 +11,24 @@ import com.smanzana.autodungeons.network.NetworkHandler;
 import com.smanzana.autodungeons.network.message.ExitBlockEditMessage;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 
+import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class ExitBlockEditScreen extends Screen {
 	
-	private static final Component TAG_LABEL = new TextComponent("Exit Tag");
-	private static final Component PRIORITY_LABEL = new TextComponent("Priority");
-	private static final Component REPLACEBLOCK_LABEL = new TextComponent("Replace With");
+	private static final Component TAG_LABEL = Component.literal("Exit Tag");
+	private static final Component PRIORITY_LABEL = Component.literal("Priority");
+	private static final Component REPLACEBLOCK_LABEL = Component.literal("Replace With");
 
 	protected final ExitBlockEntity entity;
 	private EditBox tagEdit;
@@ -37,7 +37,7 @@ public class ExitBlockEditScreen extends Screen {
 	protected Button doneButton;
 	
 	public ExitBlockEditScreen(ExitBlockEntity entity) {
-		super(NarratorChatListener.NO_TITLE);
+		super(GameNarrator.NO_TITLE);
 		this.entity = entity;
 	}
 	
@@ -54,11 +54,10 @@ public class ExitBlockEditScreen extends Screen {
 		
 		BlockState replaceState;
 		CompoundTag replaceTag;
-		final BlockStateParser parser = new BlockStateParser(new StringReader(finalStateEdit.getValue()), false);
 		try {
-			parser.parse(true);
-			replaceState = parser.getState();
-			replaceTag = parser.getNbt();
+			var parseResult = BlockStateParser.parseForBlock(entity.getLevel().holderLookup(Registries.BLOCK), new StringReader(finalStateEdit.getValue()), false);
+			replaceState = parseResult.blockState();
+			replaceTag = parseResult.nbt();
 		} catch (CommandSyntaxException exception) {
 			AutoDungeons.LOGGER.error("Cannot submit unparseable blockstate for replacement field: " + finalStateEdit.getValue());
 			replaceState = Blocks.AIR.defaultBlockState();
@@ -95,34 +94,35 @@ public class ExitBlockEditScreen extends Screen {
 	@Override
 	protected void init() {
 		super.init();
-		this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
+		//this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
 		
 		final DungeonExitData initialData = entity.getExitData();
-		this.tagEdit = new EditBox(this.font, this.width / 2 - 152, 55, 300, 20, new TextComponent("def"));
+		this.tagEdit = new EditBox(this.font, this.width / 2 - 152, 55, 300, 20, Component.literal("def"));
 		this.tagEdit.setMaxLength(128);
 		this.tagEdit.setValue(initialData.tagFilter());
 		this.addWidget(this.tagEdit);
 		
 
-		this.priorityEdit = new EditBox(this.font, this.width / 2 - 152, 90, 300, 20, new TextComponent("def212"));
+		this.priorityEdit = new EditBox(this.font, this.width / 2 - 152, 90, 300, 20, Component.literal("def212"));
 		this.priorityEdit.setMaxLength(128);
 		this.priorityEdit.setValue(initialData.priority() + "");
 		this.priorityEdit.setFilter((s) -> s.isEmpty() || ParseIntStr(s) != null);
 		this.addWidget(this.priorityEdit);
 		
-		this.finalStateEdit = new EditBox(this.font, this.width / 2 - 152, 125, 300, 20, new TextComponent("def"));
+		this.finalStateEdit = new EditBox(this.font, this.width / 2 - 152, 125, 300, 20, Component.literal("def"));
 		this.finalStateEdit.setMaxLength(128);
 		this.finalStateEdit.setValue(BlockStateParser.serialize(initialData.replacementState()));
 		this.addWidget(this.finalStateEdit);
 		
-		this.doneButton = this.addRenderableWidget(new Button((this.width - 150) / 2, 210, 150, 20, CommonComponents.GUI_DONE, this::onDone));
+		this.doneButton = this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, this::onDone).bounds((this.width - 150) / 2, 210, 150, 20).build());
 
 		this.setInitialFocus(this.tagEdit);
 	}
 	
 	@Override
 	public void removed() {
-		this.minecraft.keyboardHandler.setSendRepeatsToGui(false);
+		super.removed();
+		//this.minecraft.keyboardHandler.setSendRepeatsToGui(false);
 	}
 	
 	@Override

@@ -1,14 +1,13 @@
 package com.smanzana.autodungeons.client.render;
 
 import java.util.List;
-import java.util.Random;
 
 import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import com.smanzana.autodungeons.api.item.IBlueprintHolder;
 import com.smanzana.autodungeons.world.blueprints.BlueprintBlock;
 import com.smanzana.autodungeons.world.blueprints.IBlueprint;
@@ -22,6 +21,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -29,8 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.DrawSelectionEvent;
-import net.minecraftforge.client.model.data.EmptyModelData;
+import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -51,7 +51,7 @@ public class BlueprintRenderer {
 	}
 	
 	@SubscribeEvent
-	public void onHighlight(DrawSelectionEvent.HighlightBlock event) {
+	public void onHighlight(RenderHighlightEvent.Block event) {
 		if (event.getTarget().getType() == HitResult.Type.BLOCK) {
 			Minecraft mc = Minecraft.getInstance();
 			LocalPlayer player = mc.player;
@@ -198,7 +198,7 @@ public class BlueprintRenderer {
 		matrixStackIn.pushPose();
 		
 		matrixStackIn.translate(offset.x + rotX, offset.y + .001, offset.z + rotZ);
-		matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(angle));
+		matrixStackIn.mulPose(Axis.YP.rotationDegrees(angle));
 		
 //		if (false) {
 //			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
@@ -263,11 +263,11 @@ public class BlueprintRenderer {
 		matrixStackIn.popPose();
 	}
 	
-	private static final Random RenderRandom(Random existing) {
-		existing.setSeed(42); // Copied from Vanilla
+	private static final RandomSource RenderRandom(RandomSource existing) {
+		existing.setSeed(42); // Copied from Vanilla (ModelBlockRenderer#renderModel)
 		return existing;
 	}
-	private static final Random RenderModelRandom = new Random();
+	private static final RandomSource RenderModelRandom = RandomSource.create();
 	
 	private static void RenderModel(PoseStack stack, VertexConsumer buffer, BakedModel model, int combinedLight, int combinedOverlay, float red, float green, float blue, float alpha) {
 		RenderModel(stack.last(), buffer, model, combinedLight, combinedOverlay, red, green, blue, alpha);
@@ -276,14 +276,14 @@ public class BlueprintRenderer {
 	private static void RenderModel(PoseStack.Pose stackLast, VertexConsumer buffer, BakedModel model, int combinedLight, int combinedOverlay, float red, float green, float blue, float alpha) {
 		
 		for(Direction side : Direction.values()) {
-			List<BakedQuad> quads = model.getQuads(null, side, RenderRandom(RenderModelRandom), EmptyModelData.INSTANCE);
+			List<BakedQuad> quads = model.getQuads(null, side, RenderRandom(RenderModelRandom), ModelData.EMPTY, (RenderType)null);
 			if(!quads.isEmpty()) 
 				for(BakedQuad quad : quads) {
 					buffer.putBulkData(stackLast, quad, red, green, blue, alpha, combinedLight, combinedOverlay, true);
 //					LightUtil.renderQuadColor(buffer, quad, color);
 				}
 		}
-		List<BakedQuad> quads = model.getQuads(null, null, RenderRandom(RenderModelRandom), EmptyModelData.INSTANCE);
+		List<BakedQuad> quads = model.getQuads(null, null, RenderRandom(RenderModelRandom), ModelData.EMPTY, (RenderType)null);
 		if(!quads.isEmpty()) {
 			for(BakedQuad quad : quads) 
 				buffer.putBulkData(stackLast, quad, red, green, blue, alpha, combinedLight, combinedOverlay, true);

@@ -3,6 +3,7 @@ package com.smanzana.autodungeons.world.dungeon.room;
 import javax.annotation.Nullable;
 
 import com.smanzana.autodungeons.api.world.IDungeonExitData;
+import com.smanzana.autodungeons.util.NetUtils;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -36,7 +37,7 @@ public record DungeonExitData(
 	public static final DungeonExitData FromNBT(CompoundTag nbt) {
 		final String tagFilter = nbt.contains("tagFilter") ? nbt.getString("tagFilter") : null;
 		final int priority = nbt.getInt("priority");
-		final BlockState replacementState = NbtUtils.readBlockState(nbt.getCompound("replacementState"));
+		final BlockState replacementState = NetUtils.readBlockState(nbt.getCompound("replacementState"));
 		final CompoundTag replacementTag = nbt.contains("replacementTag") ? nbt.getCompound("replacementTag") : null;
 		return new DungeonExitData(tagFilter, priority, replacementState, replacementTag);
 	}

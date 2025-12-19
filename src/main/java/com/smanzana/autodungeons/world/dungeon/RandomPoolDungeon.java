@@ -7,7 +7,6 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
-import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -30,12 +29,11 @@ import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef;
 import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef.DungeonRoomRef;
 import com.smanzana.autodungeons.world.dungeon.room.IRoomConstraint;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeon {
-	
-	private static final Random rand = new Random();
 	
 	private final String tag;
 	private final int pathLen;
@@ -73,7 +71,7 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 	}
 	
 	@Override
-	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance) {
+	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance, RandomSource rand) {
 		RandomPoolGenerationContext context = new RandomPoolGenerationContext(this, rand, instance, height);
 		
 		// Calculate caches
@@ -231,7 +229,7 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 		public final List<IDungeonRoomRef<?>> doorRooms;
 		public final Set<IDungeonRoomRef<?>> seenRooms;
 		
-		public RandomPoolGenerationContext(RandomPoolDungeon dungeon, Random rand, DungeonInstance instance, LevelHeightAccessor levelheight) {
+		public RandomPoolGenerationContext(RandomPoolDungeon dungeon, RandomSource rand, DungeonInstance instance, LevelHeightAccessor levelheight) {
 			super(dungeon, rand, instance, levelheight);
 			this.endRooms = new ArrayList<>();
 			this.contRooms = new ArrayList<>();
@@ -344,14 +342,14 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 			
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a cont room that fit. Picking a random one for start " + entry);
-				return context.contRooms.get(rand.nextInt(context.contRooms.size()));
+				return context.contRooms.get(context.rand.nextInt(context.contRooms.size()));
 			}
-			return eligibleRooms.get(rand.nextInt(eligibleRooms.size()));
+			return eligibleRooms.get(context.rand.nextInt(eligibleRooms.size()));
 		}
 		
 		protected @Nonnull IDungeonRoom pickRandomEndRoom(RandomPoolGenerationContext context, BlueprintLocation entry, @Nullable IRoomConstraint constraint) {
 			if (context.endRooms.isEmpty()) {
-				return getRooms().get(rand.nextInt(getRooms().size()));
+				return getRooms().get(context.rand.nextInt(getRooms().size()));
 			} else {
 				if (constraint == null) constraint = t -> true;
 				List<IDungeonRoom> eligibleRooms = context.endRooms.stream().filter(r -> !context.seenRooms.contains(r)).filter(r -> RandomPoolDungeon.CheckRoomBounds(r, entry, context)).filter(constraint).collect(Collectors.toList());
@@ -361,9 +359,9 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 				}
 				if (eligibleRooms.isEmpty()) {
 					AutoDungeons.LOGGER.warn("Failed to find an end room that fit. Picking a random one for start " + entry);
-					return context.endRooms.get(rand.nextInt(context.endRooms.size()));
+					return context.endRooms.get(context.rand.nextInt(context.endRooms.size()));
 				}
-				return eligibleRooms.get(rand.nextInt(eligibleRooms.size()));
+				return eligibleRooms.get(context.rand.nextInt(eligibleRooms.size()));
 			}
 		}
 		
@@ -376,9 +374,9 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 			}
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a key room that fit. Picking a random one for start " + entry);
-				return context.keyRooms.get(rand.nextInt(context.keyRooms.size()));
+				return context.keyRooms.get(context.rand.nextInt(context.keyRooms.size()));
 			}
-			return eligibleRooms.get(rand.nextInt(eligibleRooms.size()));
+			return eligibleRooms.get(context.rand.nextInt(eligibleRooms.size()));
 		}
 		
 		protected @Nonnull IDungeonRoom pickRandomDoorRoom(RandomPoolGenerationContext context, BlueprintLocation entry, int remaining, @Nullable IRoomConstraint constraint) {
@@ -389,9 +387,9 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 			}
 			if (eligibleRooms.isEmpty()) {
 				AutoDungeons.LOGGER.warn("Failed to find a door room that fit. Picking a random one for start " + entry);
-				return context.doorRooms.get(rand.nextInt(context.doorRooms.size()));
+				return context.doorRooms.get(context.rand.nextInt(context.doorRooms.size()));
 			}
-			return eligibleRooms.get(rand.nextInt(eligibleRooms.size()));
+			return eligibleRooms.get(context.rand.nextInt(eligibleRooms.size()));
 		}
 		
 		// Fill out this path, including a room for this node and spawning any children that are needed.
@@ -462,10 +460,10 @@ public abstract class RandomPoolDungeon extends Dungeon implements IPuzzleDungeo
 			int endI = -1;
 			
 			if (hasKey) {
-				keyI = rand.nextInt(myRoom.getRoomTemplate().getNumExits());
+				keyI = context.rand.nextInt(myRoom.getRoomTemplate().getNumExits());
 			}
 			if (ending != null) {
-				endI = rand.nextInt(myRoom.getRoomTemplate().getNumExits());
+				endI = context.rand.nextInt(myRoom.getRoomTemplate().getNumExits());
 			}
 			
 			if (keyI != -1 && endI != -1 && keyI == endI) {

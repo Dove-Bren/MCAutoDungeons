@@ -4,28 +4,21 @@ import com.smanzana.autodungeons.AutoDungeons;
 import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef.DungeonRoomRef;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 
-@Mod.EventBusSubscriber(modid = AutoDungeons.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class TestDungeon extends StaticDungeon {
 	
-	private static final ResourceLocation ID_TEST_DUNGEON = new ResourceLocation(AutoDungeons.MODID, "test_dungeon");
-	private static final ResourceLocation ID_TEST_DUNGEON_START = new ResourceLocation(AutoDungeons.MODID, "testdungeon/testdungeon_start");
+	private static final String ID_TEST_DUNGEON = "test_dungeon";
+	private static final ResourceLocation ID_TEST_DUNGEON_START = ResourceLocation.fromNamespaceAndPath(AutoDungeons.MODID, "testdungeon/testdungeon_start");
 	
 	private static final DungeonRoomRef RefTestDungeonStart = new DungeonRoomRef(ID_TEST_DUNGEON_START);
 	
+	public static DeferredRegister<Dungeon> DUNGEONS = DeferredRegister.create(DungeonRegistry.KEY_REG_DUNGEON_TYPES, AutoDungeons.MODID);
+	public static RegistryObject<TestDungeon> TEST_DUNGEON = DUNGEONS.register(ID_TEST_DUNGEON, () -> new TestDungeon());
+	
 	public static Dungeon DUNGEON = new TestDungeon();
 	
-	@SubscribeEvent
-	public static final void onRoomRegistration(RegistryEvent.Register<Dungeon> event) {
-		final IForgeRegistry<Dungeon> registry = event.getRegistry();
-		
-		registry.register(DUNGEON.setRegistryName(ID_TEST_DUNGEON));
-	}
-
 	public TestDungeon() {
 		super(RefTestDungeonStart);
 	}

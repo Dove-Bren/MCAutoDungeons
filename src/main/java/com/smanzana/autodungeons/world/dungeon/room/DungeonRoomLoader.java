@@ -28,7 +28,6 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -134,7 +133,7 @@ public class DungeonRoomLoader {
 		String displayName = nbt.contains(NBT_DISPLAY_NAME) ? nbt.getString(NBT_DISPLAY_NAME) : null;
 		int weight = nbt.getInt(NBT_WEIGHT);
 		int cost = nbt.contains(NBT_COST) ? nbt.getInt(NBT_COST) : 1;
-		ResourceLocation id = nbt.contains(NBT_ID) ? new ResourceLocation(nbt.getString(NBT_ID)) : null;
+		ResourceLocation id = nbt.contains(NBT_ID) ? ResourceLocation.parse(nbt.getString(NBT_ID)) : null;
 		if (idOverride != null) {
 			id = idOverride;
 		}
@@ -283,7 +282,7 @@ public class DungeonRoomLoader {
 	}
 	
 	public static @Nullable Component MakeRoomDisplayName(@Nullable String displayName) {
-		return displayName == null ? null : new TranslatableComponent("dungeon.room.%s.name".formatted(displayName));
+		return displayName == null ? null : Component.translatable("dungeon.room.%s.name".formatted(displayName));
 	}
 	
 	private static class RoomReloadListener extends NBTReloadListener {
@@ -356,10 +355,10 @@ public class DungeonRoomLoader {
 			if (!compPath.isEmpty()) {
 				// Trim location down to comp path, and keep track of subpath
 				subpath = location.getPath().substring(compPath.length() + 1);
-				location = new ResourceLocation(location.getNamespace(), compPath);
+				location = ResourceLocation.fromNamespaceAndPath(location.getNamespace(), compPath);
 			} else {
 				subpath = location.getPath();
-				location = new ResourceLocation(location.getNamespace(), "");
+				location = ResourceLocation.fromNamespaceAndPath(location.getNamespace(), "");
 			}
 			
 			// Read NBT

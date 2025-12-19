@@ -2,10 +2,10 @@ package com.smanzana.autodungeons.util;
 
 import javax.annotation.Nonnull;
 
-import net.minecraft.world.entity.Entity;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.Registry;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 public class DimensionUtils {
@@ -55,11 +55,11 @@ public class DimensionUtils {
 	}
 	
 	public static final ResourceKey<Level> GetDimKey(ResourceLocation loc) {
-		return ResourceKey.create(Registry.DIMENSION_REGISTRY, loc);
+		return ResourceKey.create(Registries.DIMENSION, loc);
 	}
 	
 	public static final ResourceKey<Level> GetDimKey(String locString) {
-		return GetDimKey(new ResourceLocation(locString));
+		return GetDimKey(ResourceLocation.parse(locString));
 	}
 
 	public static boolean SameDimension(@Nonnull Entity a, @Nonnull Entity b) {

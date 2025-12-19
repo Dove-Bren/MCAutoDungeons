@@ -2,7 +2,6 @@ package com.smanzana.autodungeons.world.gen;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
@@ -18,33 +17,29 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.StructureFeatureManager;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
-import net.minecraft.world.level.levelgen.feature.ConfiguredStructureFeature;
-import net.minecraft.world.level.levelgen.feature.StructureFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.pieces.PieceGenerator;
-import net.minecraft.world.level.levelgen.structure.pieces.PieceGeneratorSupplier;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.StructureTemplateType;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureManager;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
-public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfiguration> {
+public abstract class DungeonStructure extends Structure {
 	
 	protected final Dungeon dungeon;
 	
-	public DungeonStructure(Dungeon dungeon) {
-		super(NoneFeatureConfiguration.CODEC, (context) -> pieceGeneratorSupplier(context, dungeon));
+	public DungeonStructure(Dungeon dungeon, Structure.StructureSettings settings) {
+		super(settings);
 		this.dungeon = dungeon;
 	}
 	
@@ -61,41 +56,9 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		return GenerationStep.Decoration.SURFACE_STRUCTURES;
 	}
 	
-	protected static final WorldgenRandom MakeRandom(ChunkPos pos, long seed) {
-		// Copied from vanilla structure starts which all do this to make their random
-		WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0));
-		random.setLargeFeatureSeed(seed, pos.x, pos.z);
-		return random;
-	}
-	
-	public static final @Nullable <T extends DungeonStructure> DungeonRecord GetDungeonAt(ServerLevel world, BlockPos at, ConfiguredStructureFeature<?, T> structure) {
-		// Would like to consider using GetContainingStructure() and use the start, but the start can't carry instance info through a write/read.
-		StructurePiece piece = WorldUtil.GetContainingStructurePiece(world, at, structure);
-		if (piece != null && piece instanceof DungeonPiece) {
-			DungeonPiece dungeonPiece = ((DungeonPiece) piece);
-			return new DungeonRecord(structure.feature, dungeonPiece.instance.getDungeonInstance(), dungeonPiece.instance);
-		}
-		return null;
-	}
-	
-	// structures aren't set up by the first time this is set up.
-	//private static final NostrumDungeonStructure[] TYPES = {NostrumStructures.DUNGEON_PORTAL, NostrumStructures.DUNGEON_DRAGON, NostrumStructures.DUNGEON_PLANTBOSS};
-	
-	@SuppressWarnings("unchecked")
-	public static final @Nullable DungeonRecord GetDungeonAt(ServerLevel world, BlockPos at) {
-		List<ConfiguredStructureFeature<?, ? extends DungeonStructure>> dungeonStructures = world.structureFeatureManager().getAllStructuresAt(at).keySet().stream().filter(s -> s.feature instanceof DungeonStructure).map(s -> (ConfiguredStructureFeature<?, ? extends DungeonStructure>) s).collect(Collectors.toList());
-		for (ConfiguredStructureFeature<?, ? extends DungeonStructure> structure : dungeonStructures) {
-			@Nullable DungeonRecord record = GetDungeonAt(world, at, structure);
-			if (record != null) {
-				return record;
-			}
-		}
-		return null;
-	}
-	
-	protected static Optional<PieceGenerator<NoneFeatureConfiguration>> pieceGeneratorSupplier(PieceGeneratorSupplier.Context<NoneFeatureConfiguration> context, Dungeon dungeon) {
-		// TODO:: why isn't this inside the generator where it has access to the vanilla random instead of remaking it itself?
-		WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
+	@Override
+	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+		WorldgenRandom random = context.random();
 		random.setLargeFeatureSeed(context.seed(), context.chunkPos().x, context.chunkPos().z);
 		
 		final WorldGenerationContext genContext = new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor());
@@ -115,22 +78,43 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		
 		final BlockPos originPos = new BlockPos(x, y, z);
 		
-		if (!context.validBiomeOnTop(Heightmap.Types.WORLD_SURFACE_WG)) {
-			return Optional.empty();
+		return Optional.of(new Structure.GenerationStub(originPos, (c) -> generateDungeonPieces(c, context, originPos, this.dungeon)));
+	}
+	
+	public static final @Nullable <T extends DungeonStructure> DungeonRecord GetDungeonAt(ServerLevel world, BlockPos at, DungeonStructure structure) {
+		// Would like to consider using GetContainingStructure() and use the start, but the start can't carry instance info through a write/read.
+		StructurePiece piece = WorldUtil.GetContainingStructurePiece(world, at, structure);
+		if (piece != null && piece instanceof DungeonPiece) {
+			DungeonPiece dungeonPiece = ((DungeonPiece) piece);
+			return new DungeonRecord(structure.getDungeon(), dungeonPiece.instance.getDungeonInstance(), dungeonPiece.instance);
 		}
-		
-		final DungeonInstance instance = DungeonInstance.Random(dungeon, MakeRandom(context.chunkPos(), context.seed()));
-		
-		return Optional.of((builder, innerContext) -> {
-			final Direction startDirection = dungeon.getSpawnRotation(genContext, random);
-			final BlueprintLocation start = new BlueprintLocation(originPos, startDirection);
-			List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor()), context.heightAccessor(), start, instance);
-			
-			for (DungeonRoomInstance inst : instances) {
-				//pieces.add(new DungeonPiece(instance));
-				builder.addPiece(new DungeonPiece(inst));
+		return null;
+	}
+	
+	
+	public static final @Nullable DungeonRecord GetDungeonAt(ServerLevel world, BlockPos at) {
+		List<DungeonStructure> dungeonStructures = world.structureManager().getAllStructuresAt(at).keySet().stream().filter(s -> s instanceof DungeonStructure).map(s -> (DungeonStructure) s).collect(Collectors.toList());
+		for (var structure : dungeonStructures) {
+			@Nullable DungeonRecord record = GetDungeonAt(world, at, structure);
+			if (record != null) {
+				return record;
 			}
-		});
+		}
+		return null;
+	}
+	
+	protected static void generateDungeonPieces(StructurePiecesBuilder builder, GenerationContext context, BlockPos originPos, Dungeon dungeon) {
+		
+		
+		final DungeonInstance instance = DungeonInstance.Random(dungeon, context.random());
+		final Direction startDirection = dungeon.getSpawnRotation(context, context.random());
+		final BlueprintLocation start = new BlueprintLocation(originPos, startDirection);
+		List<DungeonRoomInstance> instances = dungeon.generate((type, cx, cz) -> context.chunkGenerator().getBaseHeight(cx, cz, type, context.heightAccessor(), context.randomState()), context.heightAccessor(), start, instance, context.random());
+		
+		for (DungeonRoomInstance inst : instances) {
+			//pieces.add(new DungeonPiece(instance));
+			builder.addPiece(new DungeonPiece(inst));
+		}
 		
 		//this.calculateBoundingBox();
 	}
@@ -140,7 +124,7 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		protected final DungeonRoomInstance instance;
 		
 		public DungeonPiece(DungeonRoomInstance instance) {
-			super(DungeonPieceSerializer.instance, 0, instance.getBounds());
+			super(DungeonStructures.DungeonPiece.get(), 0, instance.getBounds());
 			this.instance = instance;
 		}
 		
@@ -148,16 +132,11 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tagCompound) { // Note: Actually "WRITE" !!!
 			DungeonPieceSerializer.write(this, tagCompound);
 		}
-
+		
 		@Override
-		public void /*addComponentParts*/ postProcess(WorldGenLevel worldIn, StructureFeatureManager manager, ChunkGenerator chunkGen,
-				Random randomIn, BoundingBox structureBoundingBoxIn,
+		public void postProcess(WorldGenLevel worldIn, StructureManager manager, ChunkGenerator chunkGen,
+				RandomSource randomIn, BoundingBox structureBoundingBoxIn,
 				ChunkPos chunkPosIn, BlockPos something) {
-			
-//			// Stop gap: is this the overworld?
-//			if (!DimensionUtils.IsOverworld(worldIn.getLevel())) {
-//				return;
-//			}
 			
 			instance.spawn(worldIn, structureBoundingBoxIn);
 		}
@@ -166,13 +145,13 @@ public abstract class DungeonStructure extends StructureFeature<NoneFeatureConfi
 	
 	public static class DungeonPieceSerializer implements StructureTemplateType {
 		
-		public static final String PIECE_ID = "autodungeon:dungeonpiecedynamic";
+		public static final String PIECE_ID = "dungeonpiecedynamic";
 		public static final DungeonPieceSerializer instance = new DungeonPieceSerializer();
 		
 		private static final String NBT_DATA = "autodungeondata";
 
 		@Override
-		public DungeonPiece load(StructureManager context, CompoundTag tag) {
+		public DungeonPiece load(StructureTemplateManager context, CompoundTag tag) {
 			final CompoundTag subTag = tag.getCompound(NBT_DATA);
 			DungeonRoomInstance instance = DungeonRoomInstance.fromNBT(subTag);
 			return new DungeonPiece(instance);

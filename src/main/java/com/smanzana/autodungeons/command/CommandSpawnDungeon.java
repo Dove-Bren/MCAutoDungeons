@@ -1,7 +1,6 @@
 package com.smanzana.autodungeons.command;
 
 import java.util.Collection;
-import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -20,10 +19,11 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 
 public class CommandSpawnDungeon {
 
-	private static Random rand = null;
+	private static RandomSource rand = null;
 	
 	public static final void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
@@ -55,11 +55,13 @@ public class CommandSpawnDungeon {
 
 	private static final int execute(CommandContext<CommandSourceStack> context, final Dungeon dungeon) throws CommandSyntaxException {
 		if (CommandSpawnDungeon.rand == null) {
-			CommandSpawnDungeon.rand = new Random();
+			CommandSpawnDungeon.rand = RandomSource.create();
 		}
 		
+		// TODO allow specifying seed!
+		
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		dungeon.spawn(player.level, new BlueprintLocation(player.blockPosition(), Direction.fromYRot(player.getYRot())));
+		dungeon.spawn(player.level, new BlueprintLocation(player.blockPosition(), Direction.fromYRot(player.getYRot())), CommandSpawnDungeon.rand);
 		
 		return 0;
 	}

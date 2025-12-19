@@ -10,7 +10,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class BuiltinBlockEntities {
 	
-	public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, AutoDungeons.MODID);
+	public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, AutoDungeons.MODID);
 	
 	private static final String ID_EXIT_BLOCKENT = "exit_block";
 	private static final String ID_ENTRY_BLOCKENT = "entry_block";

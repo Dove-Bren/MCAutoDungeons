@@ -42,7 +42,7 @@ public class CommonProxy {
 	
 	public void onPlayerLogin(PlayerLoggedInEvent event) {
 		if (!this.hasIntegratedServer()) {
-			this.syncWorldKeys(event.getPlayer());
+			this.syncWorldKeys(event.getEntity());
 		}
 	}
 	

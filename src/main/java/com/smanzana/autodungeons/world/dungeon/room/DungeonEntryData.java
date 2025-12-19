@@ -1,6 +1,7 @@
 package com.smanzana.autodungeons.world.dungeon.room;
 
 import com.smanzana.autodungeons.api.world.IDungeonEntryData;
+import com.smanzana.autodungeons.util.NetUtils;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -22,7 +23,7 @@ public record DungeonEntryData(
 	}
 	
 	public static final DungeonEntryData FromNBT(CompoundTag nbt) {
-		final BlockState replaceState = NbtUtils.readBlockState(nbt.getCompound("replaceState"));
+		final BlockState replaceState = NetUtils.readBlockState(nbt.getCompound("replaceState"));
 		return new DungeonEntryData(replaceState);
 	}
 

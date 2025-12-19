@@ -3,7 +3,6 @@ package com.smanzana.autodungeons.world.dungeon;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.PriorityQueue;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
@@ -17,6 +16,7 @@ import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoom;
 import com.smanzana.autodungeons.world.dungeon.room.IDungeonRoomRef;
 import com.smanzana.autodungeons.world.dungeon.room.IRoomConstraint;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
 
 /**
@@ -49,8 +49,8 @@ public class StaticDungeon extends Dungeon {
 	}
 	
 	@Override
-	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance) {
-		DungeonGenerationContext context = new DungeonGenerationContext(this, new Random(), instance, height);
+	public List<DungeonRoomInstance> generate(IWorldHeightReader world, LevelHeightAccessor height, BlueprintLocation start, DungeonInstance instance, RandomSource random) {
+		DungeonGenerationContext context = new DungeonGenerationContext(this, random, instance, height);
 		List<DungeonRoomInstance> instances = new ArrayList<>(16);
 		
 		// Add rooms, noting all exits. Then pop next exit and spawn that room and continue until there are no more.

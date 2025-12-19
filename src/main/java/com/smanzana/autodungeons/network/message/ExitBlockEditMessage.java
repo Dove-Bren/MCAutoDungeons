@@ -9,10 +9,9 @@ import com.smanzana.autodungeons.block.entity.ExitBlockEntity;
 import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.network.NetworkEvent;
@@ -32,10 +31,10 @@ public class ExitBlockEditMessage {
 			final Player player = ctx.get().getSender();
 			@Nullable BlockEntity te = player.level.getBlockEntity(message.pos);
 			if (te == null || !(te instanceof ExitBlockEntity exitEntity)) {
-				player.sendMessage(new TextComponent("No matching exit entity found").withStyle(ChatFormatting.RED), Util.NIL_UUID);
+				player.sendSystemMessage(Component.literal("No matching exit entity found").withStyle(ChatFormatting.RED));
 			} else {
 				exitEntity.setExitData(message.data);
-				player.sendMessage(new TextComponent("Tag saved").withStyle(ChatFormatting.GREEN), Util.NIL_UUID);
+				player.sendSystemMessage(Component.literal("Tag saved").withStyle(ChatFormatting.GREEN));
 			}
 		});
 	}

@@ -5,13 +5,18 @@ import java.util.function.Supplier;
 import com.smanzana.autodungeons.AutoDungeons;
 
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.event.CreativeModeTabEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+@Mod.EventBusSubscriber(modid = AutoDungeons.MODID, bus = Bus.MOD)
 public class BuiltinBlocks {
 	
 	public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, AutoDungeons.MODID);
@@ -30,6 +35,14 @@ public class BuiltinBlocks {
 	}
 	
 	private static <T extends Block> RegistryObject<T> registerBlockWithItem(String id, Supplier<T> block) {
-		return registerBlockWithItem(id, block, () -> new Item.Properties().tab(CreativeModeTab.TAB_BUILDING_BLOCKS));
+		return registerBlockWithItem(id, block, () -> new Item.Properties());
+	}
+	
+	@SubscribeEvent
+	public static final void onCreativeTabBuild(CreativeModeTabEvent.BuildContents event) {
+		if (event.getTab() == CreativeModeTabs.BUILDING_BLOCKS) {
+			event.accept(entryBlock);
+			event.accept(exitBlock);
+		}
 	}
 }

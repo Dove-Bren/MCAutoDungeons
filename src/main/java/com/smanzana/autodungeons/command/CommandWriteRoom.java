@@ -19,7 +19,7 @@ import com.smanzana.autodungeons.world.dungeon.room.DungeonRoomLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,7 +62,7 @@ public class CommandWriteRoom {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative()) {
-			context.getSource().sendSuccess(new TextComponent("This command must be run as a creative player"), true);
+			context.getSource().sendSuccess(Component.literal("This command must be run as a creative player"), true);
 			return 1;
 		}
 		
@@ -71,7 +71,7 @@ public class CommandWriteRoom {
 		MinecraftForge.EVENT_BUS.post(event);
 		
 		if (!event.hasRegion()) {
-			context.getSource().sendSuccess(new TextComponent("No selected region was obtained by any providing mods"), true);
+			context.getSource().sendSuccess(Component.literal("No selected region was obtained by any providing mods"), true);
 			//return 1;
 			event.setPos1(player.blockPosition().south().west(2));
 			event.setPos2(player.blockPosition().south(5).east(2).above(5));
@@ -105,12 +105,12 @@ public class CommandWriteRoom {
 					&& standPos.getX() <= maxPos.getX() && standPos.getY() <= maxPos.getY() && standPos.getZ() <= maxPos.getZ()	
 					) {
 				foundEntry[0] = new BlueprintLocation(standPos.subtract(minPos), player.getDirection());
-				context.getSource().sendSuccess(new TextComponent("Centering on pos below player %s (offset: %s)".formatted(standPos, foundEntry[0])), false);
+				context.getSource().sendSuccess(Component.literal("Centering on pos below player %s (offset: %s)".formatted(standPos, foundEntry[0])), false);
 			} else {
-				context.getSource().sendSuccess(new TextComponent("No entry found, so offsetting to center"), false);
+				context.getSource().sendSuccess(Component.literal("No entry found, so offsetting to center"), false);
 			}
 		} else {
-			context.getSource().sendSuccess(new TextComponent("Using entry %s".formatted(foundEntry[0])), false);
+			context.getSource().sendSuccess(Component.literal("Using entry %s".formatted(foundEntry[0])), false);
 		}
 		
 		Blueprint blueprint = Blueprint.Capture(player.level,
@@ -118,9 +118,9 @@ public class CommandWriteRoom {
 				foundEntry[0]);
 		
 		if (DungeonRoomLoader.instance().writeRoomAsFile(blueprint, name, displayname, weight, cost, new LinkedList<>())) {
-			context.getSource().sendSuccess(new TextComponent("Room written!"), true);
+			context.getSource().sendSuccess(Component.literal("Room written!"), true);
 		} else {
-			context.getSource().sendSuccess(new TextComponent("An error was encountered while writing the room"), true);
+			context.getSource().sendSuccess(Component.literal("An error was encountered while writing the room"), true);
 		}
 		
 		return 0;

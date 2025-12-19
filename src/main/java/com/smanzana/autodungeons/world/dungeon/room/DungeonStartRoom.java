@@ -1,7 +1,6 @@
 package com.smanzana.autodungeons.world.dungeon.room;
 
 import java.util.List;
-import java.util.Random;
 import java.util.UUID;
 
 import com.google.common.collect.Lists;
@@ -10,6 +9,7 @@ import com.smanzana.autodungeons.world.dungeon.Dungeon.IWorldHeightReader;
 import com.smanzana.autodungeons.world.dungeon.DungeonInstance;
 import com.smanzana.autodungeons.world.dungeon.DungeonRoomInstance;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -25,7 +25,7 @@ public class DungeonStartRoom {
 		this.stairs = stairs;
 	}
 	
-	public List<DungeonRoomInstance> generateExtraPieces(IWorldHeightReader world, BlueprintLocation start, Random rand, DungeonInstance instance) {
+	public List<DungeonRoomInstance> generateExtraPieces(IWorldHeightReader world, BlueprintLocation start, RandomSource rand, DungeonInstance instance) {
 		final IDungeonRoomRef<IDungeonLobbyRoom> lobby = this.lobby.resolveRandom(rand);
 		final IDungeonRoomRef<IDungeonRoom> entry = this.entry.resolveRandom(rand);
 		final IDungeonRoomRef<IStaircaseRoom> stairs = this.stairs.resolveRandom(rand);

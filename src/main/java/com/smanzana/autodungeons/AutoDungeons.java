@@ -14,7 +14,7 @@ import com.smanzana.autodungeons.world.WorldKeyRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
@@ -38,7 +38,7 @@ public class AutoDungeons implements AutoDungeonAPI
 //	private final TargetManager serverTargetManager;
 //	private final TargetManager clientTargetManager;
 
-	public AutoDungeons() {
+	public AutoDungeons(FMLJavaModLoadingContext context) {
 		instance = this;
 		AutoDungeonAPI.SupplyInstance(this);
 		
@@ -47,7 +47,7 @@ public class AutoDungeons implements AutoDungeonAPI
 
 		MinecraftForge.EVENT_BUS.register(this);
 		
-		ModInit.addRegistries(FMLJavaModLoadingContext.get());
+		ModInit.addRegistries(context);
 	}
 	
 	public static CommonProxy GetProxy() {
@@ -75,10 +75,10 @@ public class AutoDungeons implements AutoDungeonAPI
 	}
 	
 	@SubscribeEvent
-	public void onWorldLoad(WorldEvent.Load event) {
-		if (!event.getWorld().isClientSide()) {
+	public void onWorldLoad(LevelEvent.Load event) {
+		if (!event.getLevel().isClientSide()) {
 			// force an exception here if this is wrong
-			ServerLevel world = (ServerLevel) event.getWorld();
+			ServerLevel world = (ServerLevel) event.getLevel();
 			
 			// Do the correct initialization for persisted data
 			initWorldKeys(world);

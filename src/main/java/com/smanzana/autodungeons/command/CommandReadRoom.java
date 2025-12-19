@@ -17,7 +17,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.server.command.EnumArgument;
@@ -41,7 +41,7 @@ public class CommandReadRoom {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative() && !player.isSpectator()) {
-			context.getSource().sendFailure(new TextComponent("This command must be run as a creative player"));
+			context.getSource().sendFailure(Component.literal("This command must be run as a creative player"));
 			return 1;
 		}
 		
@@ -50,7 +50,7 @@ public class CommandReadRoom {
 		MinecraftForge.EVENT_BUS.post(event);
 		
 		if (event.getSelection() == null) {
-			context.getSource().sendFailure(new TextComponent("No selected position was obtained by any providing mods"));
+			context.getSource().sendFailure(Component.literal("No selected position was obtained by any providing mods"));
 			//return 1;
 			event.setSelection(player.blockPosition());
 		}
@@ -67,18 +67,18 @@ public class CommandReadRoom {
 				} else {
 					nbt = NbtIo.read(file);
 				}
-				context.getSource().sendSuccess(new TextComponent("Room read from " + file.getPath()), true);
+				context.getSource().sendSuccess(Component.literal("Room read from " + file.getPath()), true);
 			} catch (IOException e) {
 				e.printStackTrace();
 				
 				System.out.println("Failed to read out serialized file " + file.toString());
-				context.getSource().sendFailure(new TextComponent("Failed to read room"));
+				context.getSource().sendFailure(Component.literal("Failed to read room"));
 			}
 			
 			if (nbt != null) {
 				Blueprint blueprint = Blueprint.FromNBT(new LoadContext(file.getAbsolutePath()), (CompoundTag) nbt.get("blueprint"));
 				if (blueprint != null) {
-					context.getSource().sendSuccess(new TextComponent("Blueprint parsed (%s with offset %s)".formatted(blueprint.getDimensions().toShortString(), blueprint.getEntry().toString())), false);
+					context.getSource().sendSuccess(Component.literal("Blueprint parsed (%s with offset %s)".formatted(blueprint.getDimensions().toShortString(), blueprint.getEntry().toString())), false);
 					blueprint.spawn(player.level, event.getSelection(), facing, null, null);
 					
 					//TODO test code
@@ -86,11 +86,11 @@ public class CommandReadRoom {
 //						((ClientProxy) AutoDungeons.GetProxy()).getBlueprintRenderer().forceBlueprintPreview(blueprint);
 //					}
 				} else {
-					context.getSource().sendFailure(new TextComponent("Room failed to load"));
+					context.getSource().sendFailure(Component.literal("Room failed to load"));
 				}
 			}
 		} else {
-			context.getSource().sendSuccess(new TextComponent("Room not found"), true);
+			context.getSource().sendSuccess(Component.literal("Room not found"), true);
 		}
 		
 		return 0;

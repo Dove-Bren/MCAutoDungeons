@@ -9,6 +9,7 @@ import com.smanzana.autodungeons.api.block.IDirectionalBlock;
 import com.smanzana.autodungeons.api.block.IEntryMarker;
 import com.smanzana.autodungeons.api.block.IExitMarker;
 import com.smanzana.autodungeons.api.block.IHorizontalBlock;
+import com.smanzana.autodungeons.util.NetUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -123,7 +124,7 @@ public class BlueprintBlock {
 			// No more meta, so this doesn't work anymore
 			throw new RuntimeException("Blueprint block doesn't understand version " + version);
 		case 3:
-			state = NbtUtils.readBlockState(nbt.getCompound(NBT_BLOCKSTATE_TAG));
+			state = NetUtils.readBlockState(nbt.getCompound(NBT_BLOCKSTATE_TAG));
 			
 			if (state != null && nbt.contains(NBT_TILE_ENTITY)) {
 				teData = nbt.getCompound(NBT_TILE_ENTITY);
