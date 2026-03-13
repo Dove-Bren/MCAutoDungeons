@@ -59,7 +59,7 @@ public class CommandWriteDungeon {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative()) {
-			context.getSource().sendSuccess(Component.literal("This command must be run as a creative player"), true);
+			context.getSource().sendSuccess(() -> Component.literal("This command must be run as a creative player"), true);
 			return 1;
 		}
 		
@@ -75,9 +75,9 @@ public class CommandWriteDungeon {
 		
 		final BlockPos start = event.getSelection();
 		
-		context.getSource().sendSuccess(Component.literal("Starting scan from %s".formatted(start)), false);
+		context.getSource().sendSuccess(() -> Component.literal("Starting scan from %s".formatted(start)), false);
 		
-		final List<ScannedRoomRecord> rooms = AutoDungeonScanner.ScanDungeon(player.level, start, name, displayname);
+		final List<ScannedRoomRecord> rooms = AutoDungeonScanner.ScanDungeon(player.level(), start, name, displayname);
 		int successCount = 0;
 		for (var room : rooms) {
 			if (!DungeonRoomLoader.instance().writeRoomAsFile(room.blueprint(), room.roomName(), room.displayName(), weight, cost, Lists.newArrayList(room.roomTag()))) {
@@ -87,7 +87,8 @@ public class CommandWriteDungeon {
 			successCount++;
 		}
 		
-		context.getSource().sendSuccess(Component.literal("Discovered and wrote %d out of %d rooms".formatted(successCount, rooms.size())), true);
+		final var successCountToPrint = successCount;
+		context.getSource().sendSuccess(() -> Component.literal("Discovered and wrote %d out of %d rooms".formatted(successCountToPrint, rooms.size())), true);
 		
 		return 0;
 	}

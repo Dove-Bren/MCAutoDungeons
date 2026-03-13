@@ -16,7 +16,7 @@ import com.smanzana.autodungeons.world.dungeon.DungeonRecord;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -38,7 +38,7 @@ public class OverlayRenderer implements IGuiOverlay {
 		
 	}
 	
-	public void render(ForgeGui gui, PoseStack matrixStackIn, float partialTicks, int windowWidth, int windowHeight) {
+	public void render(ForgeGui gui, GuiGraphics graphics, float partialTicks, int windowWidth, int windowHeight) {
 		//PoseStack matrixStackIn, LocalPlayer player, Window window, @Nullable DungeonRecord dungeon, Font fonter
 		
 		Minecraft mc = Minecraft.getInstance();
@@ -73,6 +73,7 @@ public class OverlayRenderer implements IGuiOverlay {
 					final int iconHeight = 12;
 					final int textYOffset = (iconHeight - fonter.lineHeight) / 2;
 					
+					final var matrixStackIn = graphics.pose();
 					matrixStackIn.pushPose();
 					
 					// Fade in/out
@@ -86,19 +87,17 @@ public class OverlayRenderer implements IGuiOverlay {
 					matrixStackIn.translate(width - 2, 2, 0);
 					matrixStackIn.scale(.8f, .8f, 1f);
 					
-					RenderSystem.setShaderTexture(0, ICON_COPPER_KEY);
-					GuiComponent.blit(matrixStackIn, -iconWidth, 0, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
+					graphics.blit(ICON_COPPER_KEY, -iconWidth, 0, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
 					matrixStackIn.translate(-(iconWidth + 6), 0, 0);
 					
-					fonter.draw(matrixStackIn, "" + smallCount, 0, textYOffset + 1, 0xFFFFFFFF);
+					graphics.drawString(fonter, "" + smallCount, 0, textYOffset + 1, 0xFFFFFFFF);
 					matrixStackIn.translate(-(5 + 2), 0, 0);
 					
 					if (largeCount > 0) {
-						RenderSystem.setShaderTexture(0, ICON_SILVER_KEY);
-						GuiComponent.blit(matrixStackIn, -iconWidth, 0, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
+						graphics.blit(ICON_SILVER_KEY, -iconWidth, 0, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
 						matrixStackIn.translate(-(iconWidth + 6), 0, 0);
 						
-						fonter.draw(matrixStackIn, "" + largeCount, 0, textYOffset + 1, 0xFFFFFFFF);
+						graphics.drawString(fonter, "" + largeCount, 0, textYOffset + 1, 0xFFFFFFFF);
 						matrixStackIn.translate(-(5 + 2), 0, 0);
 					}
 					

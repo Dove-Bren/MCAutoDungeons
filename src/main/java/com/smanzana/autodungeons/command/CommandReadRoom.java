@@ -67,7 +67,9 @@ public class CommandReadRoom {
 				} else {
 					nbt = NbtIo.read(file);
 				}
-				context.getSource().sendSuccess(Component.literal("Room read from " + file.getPath()), true);
+				
+				final String readFromPath = file.getPath();
+				context.getSource().sendSuccess(() -> Component.literal("Room read from " + readFromPath), true);
 			} catch (IOException e) {
 				e.printStackTrace();
 				
@@ -78,8 +80,8 @@ public class CommandReadRoom {
 			if (nbt != null) {
 				Blueprint blueprint = Blueprint.FromNBT(new LoadContext(file.getAbsolutePath()), (CompoundTag) nbt.get("blueprint"));
 				if (blueprint != null) {
-					context.getSource().sendSuccess(Component.literal("Blueprint parsed (%s with offset %s)".formatted(blueprint.getDimensions().toShortString(), blueprint.getEntry().toString())), false);
-					blueprint.spawn(player.level, event.getSelection(), facing, null, null);
+					context.getSource().sendSuccess(() -> Component.literal("Blueprint parsed (%s with offset %s)".formatted(blueprint.getDimensions().toShortString(), blueprint.getEntry().toString())), false);
+					blueprint.spawn(player.level(), event.getSelection(), facing, null, null);
 					
 					//TODO test code
 //					if (AutoDungeons.GetProxy() instanceof ClientProxy) {
@@ -90,7 +92,7 @@ public class CommandReadRoom {
 				}
 			}
 		} else {
-			context.getSource().sendSuccess(Component.literal("Room not found"), true);
+			context.getSource().sendSuccess(() -> Component.literal("Room not found"), true);
 		}
 		
 		return 0;

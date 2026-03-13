@@ -29,7 +29,7 @@ public class ExitBlockEditMessage {
 			AutoDungeons.LOGGER.debug("Recieved exit block edit from client for %s".formatted(message.pos));
 			
 			final Player player = ctx.get().getSender();
-			@Nullable BlockEntity te = player.level.getBlockEntity(message.pos);
+			@Nullable BlockEntity te = player.level().getBlockEntity(message.pos);
 			if (te == null || !(te instanceof ExitBlockEntity exitEntity)) {
 				player.sendSystemMessage(Component.literal("No matching exit entity found").withStyle(ChatFormatting.RED));
 			} else {

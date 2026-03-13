@@ -61,7 +61,7 @@ public class CommandSpawnDungeon {
 		// TODO allow specifying seed!
 		
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		dungeon.spawn(player.level, new BlueprintLocation(player.blockPosition(), Direction.fromYRot(player.getYRot())), CommandSpawnDungeon.rand);
+		dungeon.spawn(player.level(), new BlueprintLocation(player.blockPosition(), Direction.fromYRot(player.getYRot())), CommandSpawnDungeon.rand);
 		
 		return 0;
 	}

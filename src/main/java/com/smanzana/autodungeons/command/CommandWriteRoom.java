@@ -62,7 +62,7 @@ public class CommandWriteRoom {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		
 		if (!player.isCreative()) {
-			context.getSource().sendSuccess(Component.literal("This command must be run as a creative player"), true);
+			context.getSource().sendSuccess(() -> Component.literal("This command must be run as a creative player"), true);
 			return 1;
 		}
 		
@@ -71,7 +71,7 @@ public class CommandWriteRoom {
 		MinecraftForge.EVENT_BUS.post(event);
 		
 		if (!event.hasRegion()) {
-			context.getSource().sendSuccess(Component.literal("No selected region was obtained by any providing mods"), true);
+			context.getSource().sendSuccess(() -> Component.literal("No selected region was obtained by any providing mods"), true);
 			//return 1;
 			event.setPos1(player.blockPosition().south().west(2));
 			event.setPos2(player.blockPosition().south(5).east(2).above(5));
@@ -88,7 +88,7 @@ public class CommandWriteRoom {
 		BlueprintLocation[] foundEntry = {null};
 		
 		// Look for entry marker
-		WorldUtil.ScanBlocks(player.level, minPos, maxPos, (world, pos) -> {
+		WorldUtil.ScanBlocks(player.level(), minPos, maxPos, (world, pos) -> {
 			BlockState state = world.getBlockState(pos);
 			if (BlueprintDungeonRoom.IsEntry(state)) {
 				foundEntry[0] = new BlueprintLocation(pos.immutable().subtract(minPos), state.getValue(ComparatorBlock.FACING).getOpposite());
@@ -105,22 +105,22 @@ public class CommandWriteRoom {
 					&& standPos.getX() <= maxPos.getX() && standPos.getY() <= maxPos.getY() && standPos.getZ() <= maxPos.getZ()	
 					) {
 				foundEntry[0] = new BlueprintLocation(standPos.subtract(minPos), player.getDirection());
-				context.getSource().sendSuccess(Component.literal("Centering on pos below player %s (offset: %s)".formatted(standPos, foundEntry[0])), false);
+				context.getSource().sendSuccess(() -> Component.literal("Centering on pos below player %s (offset: %s)".formatted(standPos, foundEntry[0])), false);
 			} else {
-				context.getSource().sendSuccess(Component.literal("No entry found, so offsetting to center"), false);
+				context.getSource().sendSuccess(() -> Component.literal("No entry found, so offsetting to center"), false);
 			}
 		} else {
-			context.getSource().sendSuccess(Component.literal("Using entry %s".formatted(foundEntry[0])), false);
+			context.getSource().sendSuccess(() -> Component.literal("Using entry %s".formatted(foundEntry[0])), false);
 		}
 		
-		Blueprint blueprint = Blueprint.Capture(player.level,
+		Blueprint blueprint = Blueprint.Capture(player.level(),
 				minPos, maxPos,
 				foundEntry[0]);
 		
 		if (DungeonRoomLoader.instance().writeRoomAsFile(blueprint, name, displayname, weight, cost, new LinkedList<>())) {
-			context.getSource().sendSuccess(Component.literal("Room written!"), true);
+			context.getSource().sendSuccess(() -> Component.literal("Room written!"), true);
 		} else {
-			context.getSource().sendSuccess(Component.literal("An error was encountered while writing the room"), true);
+			context.getSource().sendSuccess(() -> Component.literal("An error was encountered while writing the room"), true);
 		}
 		
 		return 0;

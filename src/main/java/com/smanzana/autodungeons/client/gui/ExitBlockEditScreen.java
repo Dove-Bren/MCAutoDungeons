@@ -2,7 +2,6 @@ package com.smanzana.autodungeons.client.gui;
 
 import javax.annotation.Nullable;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.smanzana.autodungeons.AutoDungeons;
@@ -13,6 +12,7 @@ import com.smanzana.autodungeons.world.dungeon.room.DungeonExitData;
 
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -137,16 +137,16 @@ public class ExitBlockEditScreen extends Screen {
 	}
 	
 	@Override
-	public void render(PoseStack matrixStackIn, int mouseX, int mousey, float partialTicks) {
-		this.renderBackground(matrixStackIn);
-		drawString(matrixStackIn, this.font, TAG_LABEL, this.width / 2 - 153, 45, 10526880);
-		this.tagEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
-		drawString(matrixStackIn, this.font, PRIORITY_LABEL, this.width / 2 - 153, 80, 10526880);
-		this.priorityEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
-		drawString(matrixStackIn, this.font, REPLACEBLOCK_LABEL, this.width / 2 - 153, 115, 10526880);
-		this.finalStateEdit.render(matrixStackIn, mouseX, mousey, partialTicks);
+	public void render(GuiGraphics graphics, int mouseX, int mousey, float partialTicks) {
+		this.renderBackground(graphics);
+		graphics.drawString(this.font, TAG_LABEL, this.width / 2 - 153, 45, 10526880);
+		this.tagEdit.render(graphics, mouseX, mousey, partialTicks);
+		graphics.drawString(this.font, PRIORITY_LABEL, this.width / 2 - 153, 80, 10526880);
+		this.priorityEdit.render(graphics, mouseX, mousey, partialTicks);
+		graphics.drawString(this.font, REPLACEBLOCK_LABEL, this.width / 2 - 153, 115, 10526880);
+		this.finalStateEdit.render(graphics, mouseX, mousey, partialTicks);
 		
-		super.render(matrixStackIn, mouseX, mousey, partialTicks);
+		super.render(graphics, mouseX, mousey, partialTicks);
 	}
 	
 }

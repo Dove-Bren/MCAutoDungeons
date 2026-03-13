@@ -68,7 +68,7 @@ public class DungeonTracker {
 		if (!player.isAlive()) {
 			current = null;
 		} else {
-			current = DungeonStructure.GetDungeonAt(player.getLevel(), player.blockPosition());
+			current = DungeonStructure.GetDungeonAt(player.serverLevel(), player.blockPosition());
 		}
 		setDungeon(player, current);
 	}
@@ -145,7 +145,7 @@ public class DungeonTracker {
 			if (player != null) {
 				DungeonRecord record = getDungeon(player);
 				if (record != null) {
-					record.dungeon.setClientFogDensity(player.level, player, event);
+					record.dungeon.setClientFogDensity(player.level(), player, event);
 				}
 			}
 		}
@@ -156,7 +156,7 @@ public class DungeonTracker {
 			if (player != null) {
 				DungeonRecord record = getDungeon(player);
 				if (record != null) {
-					record.dungeon.setClientFogColor(player.level, player, event);
+					record.dungeon.setClientFogColor(player.level(), player, event);
 				}
 			}
 		}

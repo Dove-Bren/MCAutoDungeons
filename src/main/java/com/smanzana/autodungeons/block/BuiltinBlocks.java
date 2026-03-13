@@ -8,7 +8,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.event.CreativeModeTabEvent;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
@@ -39,8 +39,8 @@ public class BuiltinBlocks {
 	}
 	
 	@SubscribeEvent
-	public static final void onCreativeTabBuild(CreativeModeTabEvent.BuildContents event) {
-		if (event.getTab() == CreativeModeTabs.BUILDING_BLOCKS) {
+	public static final void onCreativeTabBuild(BuildCreativeModeTabContentsEvent event) {
+		if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
 			event.accept(entryBlock);
 			event.accept(exitBlock);
 		}
