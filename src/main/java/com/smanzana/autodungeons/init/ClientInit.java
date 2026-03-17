@@ -28,7 +28,8 @@ public class ClientInit {
 		
 		//proxy.initKeybinds();
 	}
-	
+
+	@SubscribeEvent
 	public static void registerOverlays(RegisterGuiOverlaysEvent event) {
 		ClientProxy proxy = (ClientProxy) AutoDungeons.GetProxy();
     	event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(), "key_overlay", proxy.getOverlayRenderer());
